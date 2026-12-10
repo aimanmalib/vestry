@@ -229,9 +229,10 @@ async function newWallet(provider: YaciProvider): Promise<{ wallet: MeshWallet; 
 
     expect(grantHealth(at(0), ctx)).toMatchObject({ status: "Unbacked", reasons: ["wrong-script"] });
     expect(grantHealth(at(1), ctx).status).toBe("Underfunded");
+    // Also short (5 of 100 ADA): Unbacked wins over Underfunded.
     expect(grantHealth(at(2), ctx)).toMatchObject({
       status: "Unbacked",
-      reasons: ["locker-is-holder"],
+      reasons: ["locker-is-holder", "short-value"],
     });
     expect(at(0).output.address).not.toBe(tag);
     expect(vestingHash).not.toBe(holderHash);
