@@ -1,0 +1,48 @@
+import { execSync } from "node:child_process";
+import { createRequire } from "node:module";
+
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+import { nodePolyfills } from "vite-plugin-node-polyfills";
+
+// The short commit the bundle is built from, shown in the footer. CI and the
+// deploy script pass VITE_GIT_SHA; a local build asks git; outside a git
+// checkout it is "dev".
+function buildSha(): string {
+  if (process.env.VITE_GIT_SHA) return process.env.VITE_GIT_SHA.slice(0, 7);
+  try {
+    return execSync("git rev-parse --short=7 HEAD", { stdio: ["ignore", "pipe", "ignore"] })
+      .toString()
+      .trim();
+  } catch {
+    return "dev";
+  }
+}
+
+const require = createRequire(import.meta.url);
+
+// Files from the linked ../off-chain package get the polyfill shims injected
+// too; point those imports at this package's copy.
+const shims = Object.fromEntries(
+  ["buffer", "global", "process"].map((s) => [
+    `vite-plugin-node-polyfills/shims/${s}`,
+    require.resolve(`vite-plugin-node-polyfills/shims/${s}`),
+  ]),
+);
+
+export default defineConfig({
+  // Relative asset paths: the build works from any host path (or a file).
+  base: "./",
+  plugins: [
+    react(),
+    // MeshJS (cardano-js-sdk) expects Buffer and a few Node built-ins.
+    nodePolyfills({ include: ["buffer", "crypto", "events", "stream", "util"], globals: { Buffer: true, process: true } }),
+  ],
+  define: { __BUILD_SHA__: JSON.stringify(buildSha()) },
+  // vestry-off-chain is linked from ../off-chain; use one copy of Mesh.
+  resolve: { alias: shims, dedupe: ["@meshsdk/core", "@meshsdk/common", "@meshsdk/core-cst", "@meshsdk/provider", "@meshsdk/wallet"] },
+  // Deployment records live in ../deployments (read with import.meta.glob).
+  server: { fs: { allow: [".."] } },
+  build: { target: "es2022", sourcemap: false, chunkSizeWarningLimit: 6000 },
+  test: { environment: "node", include: ["src/**/*.test.ts"] },
+});

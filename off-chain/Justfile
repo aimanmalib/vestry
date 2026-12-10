@@ -111,3 +111,9 @@ campaign-create csv duration recovery="2592000000": _install
 # and listed on the market.
 campaign-report manifest: _install
     npx tsx src/cli.ts campaign-report {{manifest}}
+
+# Seed a running devnet (INDEXER_URL in ../.env, set by `just -f
+# ../devnet/Justfile dev`) with a demo market for the frontend: Settings, four
+# grants, three listings. Writes ../deployments/devnet.json (ignored by git).
+devnet-demo: _install
+    npx tsx scripts/devnet-demo.ts

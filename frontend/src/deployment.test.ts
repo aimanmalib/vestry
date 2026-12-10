@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+
+import { parseDeployment, pickDeployment } from "./deployment";
+
+const good = {
+  network: "preprod",
+  settings: { seedUtxo: { txHash: "ab".repeat(32), outputIndex: 0 }, authKeyHash: "cd".repeat(28), applyDelay: 600000 },
+  extra: "ignored",
+};
+
+describe("deployment records", () => {
+  it("accepts the documented shape and drops extra fields", () => {
+    expect(parseDeployment(good)).toEqual({ network: "preprod", settings: good.settings });
+  });
+
+  it.each([
+    ["no settings", { network: "preprod" }],
+    ["short tx hash", { ...good, settings: { ...good.settings, seedUtxo: { txHash: "ab", outputIndex: 0 } } }],
+    ["negative index", { ...good, settings: { ...good.settings, seedUtxo: { txHash: "ab".repeat(32), outputIndex: -1 } } }],
+    ["bad key hash", { ...good, settings: { ...good.settings, authKeyHash: "zz" } }],
+    ["bad delay", { ...good, settings: { ...good.settings, applyDelay: "10" } }],
+  ])("rejects %s", (_label, raw) => {
+    expect(parseDeployment(raw)).toBeNull();
+  });
+
+  it("picks the file named after the network, and only if its network matches", () => {
+    const files = {
+      "../../deployments/preview.json": { default: { ...good, network: "preview" } },
+      "../../deployments/preprod.json": { default: good },
+      "../../deployments/devnet.json": { default: good },
+    };
+    expect(pickDeployment(files, "preprod")?.network).toBe("preprod");
+    expect(pickDeployment(files, "devnet")).toBeNull();
+    expect(pickDeployment({}, "preprod")).toBeNull();
+  });
+});

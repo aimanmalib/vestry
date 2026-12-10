@@ -1,0 +1,27 @@
+# Frontend (Vite + React + MeshJS) — the Vestry web app: market and positions.
+# Part of vestry
+#
+# Reads chain data with the vestry-off-chain library (linked from
+# ../off-chain), so every recipe first installs and builds that library.
+# Configuration: copy .env.example to .env.local (ignored by git). With no
+# keys it reads preprod through public Koios.
+
+_install:
+    @just -f ../off-chain/Justfile build
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+# Type-check and bundle the static site into dist/.
+build: _install
+    @npm run --silent build
+
+test: _install
+    @npm run --silent test
+
+# Vite dev server with hot reload. For a local devnet: start it
+# (just -f ../devnet/Justfile dev), seed it (just -f ../off-chain/Justfile
+# devnet-demo), then run with VITE_CARDANO_NETWORK=devnet.
+dev: _install
+    npm run dev
+
+clean:
+    @rm -rf node_modules dist

@@ -1,0 +1,39 @@
+{
+  "name": "vestry-frontend",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Vestry web app: the position market and your positions, read from chain with the vestry-off-chain library",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "off-chain": "npm --prefix ../off-chain run --silent build",
+    "predev": "npm run --silent off-chain",
+    "dev": "vite",
+    "prebuild": "npm run --silent off-chain",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "pretypecheck": "npm run --silent off-chain",
+    "typecheck": "tsc --noEmit",
+    "pretest": "npm run --silent off-chain",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "5.3.1",
+    "@fontsource/geist-mono": "5.3.1",
+    "@meshsdk/core": "2.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vestry-off-chain": "file:../off-chain"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "4.7.0",
+    "typescript": "5.9.3",
+    "vite": "6.4.6",
+    "vite-plugin-node-polyfills": "0.28.0",
+    "vitest": "3.2.7"
+  }
+}

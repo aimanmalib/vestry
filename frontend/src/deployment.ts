@@ -1,0 +1,52 @@
+// The on-chain deployment the app reads: `deployments/<network>.json` at the
+// repository root, written when the protocol is deployed. It may be absent
+// (nothing deployed on that network yet); the app then says so instead of
+// failing.
+//
+// Expected shape (extra fields are ignored):
+//   { "network": "preprod",
+//     "settings": { "seedUtxo": { "txHash": "…", "outputIndex": 0 },
+//                   "authKeyHash": "…", "applyDelay": 600000 } }
+
+import type { SettingsDeployment } from "vestry-off-chain";
+
+export type Deployment = { network: string; settings: SettingsDeployment };
+
+const HEX = (n: number) => new RegExp(`^[0-9a-f]{${n}}$`);
+
+/** Validate a parsed deployment record; null when it is not one. */
+export function parseDeployment(raw: unknown): Deployment | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const s = r.settings as Record<string, unknown> | undefined;
+  const seed = s?.seedUtxo as Record<string, unknown> | undefined;
+  if (typeof r.network !== "string" || !s || !seed) return null;
+  if (typeof seed.txHash !== "string" || !HEX(64).test(seed.txHash)) return null;
+  if (!Number.isInteger(seed.outputIndex) || (seed.outputIndex as number) < 0) return null;
+  if (typeof s.authKeyHash !== "string" || !HEX(56).test(s.authKeyHash)) return null;
+  if (!Number.isInteger(s.applyDelay) || (s.applyDelay as number) < 0) return null;
+  return {
+    network: r.network,
+    settings: {
+      seedUtxo: { txHash: seed.txHash, outputIndex: seed.outputIndex as number },
+      authKeyHash: s.authKeyHash,
+      applyDelay: s.applyDelay as number,
+    },
+  };
+}
+
+/** Pick the record for `network` from files keyed by path. */
+export function pickDeployment(files: Record<string, unknown>, network: string): Deployment | null {
+  for (const [path, mod] of Object.entries(files)) {
+    if (!path.endsWith(`/${network}.json`)) continue;
+    const raw = (mod as { default?: unknown }).default ?? mod;
+    const d = parseDeployment(raw);
+    if (d && d.network === network) return d;
+  }
+  return null;
+}
+
+/** Deployment records bundled at build time. */
+export const deploymentFiles: Record<string, unknown> = import.meta.glob("../../deployments/*.json", {
+  eager: true,
+});

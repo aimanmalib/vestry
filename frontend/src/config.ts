@@ -1,0 +1,109 @@
+// App configuration, resolved from Vite env vars (see .env.example). Every
+// value that can change between deployments lives here or in the env, not in
+// components. Pure: `resolveConfig` takes the env object, so it is testable.
+
+export type Network = "preprod" | "preview" | "devnet";
+
+export type ProviderConfig =
+  | { kind: "blockfrost"; url: string; label: string }
+  | { kind: "yaci"; url: string; label: string }
+  | { kind: "koios"; url: string; label: string };
+
+export type AppConfig = {
+  network: Network;
+  /** 0 on every test network. */
+  networkId: 0;
+  provider: ProviderConfig;
+  /** Base URL of the block explorer; `txUrl` / `addressUrl` build links. */
+  explorerUrl: string;
+  /** Positions this close to their recovery time are flagged (ms). */
+  recoveryWarningMs: number;
+  /** How often the market view re-reads the chain (ms). */
+  refreshMs: number;
+  /** Source of the code, linked from the footer. */
+  repoUrl: string;
+  /** The protocol specification, linked from the footer. */
+  specUrl: string;
+};
+
+export type EnvInput = Partial<Record<string, string | undefined>>;
+
+/** Per-network defaults. Public endpoints only: no key ships in a build. */
+export const NETWORK_DEFAULTS: Record<Network, { koiosUrl: string; explorerUrl: string }> = {
+  preprod: {
+    koiosUrl: "https://preprod.koios.rest/api/v1",
+    explorerUrl: "https://preprod.cardanoscan.io",
+  },
+  preview: {
+    koiosUrl: "https://preview.koios.rest/api/v1",
+    explorerUrl: "https://preview.cardanoscan.io",
+  },
+  // A local Yaci DevKit devnet: no Koios, no public explorer.
+  devnet: { koiosUrl: "", explorerUrl: "" },
+};
+
+/** The Yaci DevKit store when a devnet build names none. */
+export const DEVNET_STORE_URL = "http://localhost:8080/api/v1/";
+
+export const APP_DEFAULTS = {
+  recoveryWarningMs: 7 * 24 * 60 * 60 * 1000,
+  refreshMs: 30_000,
+  repoUrl: "https://github.com/aimanmalib/vestry",
+  specUrl: "https://github.com/aimanmalib/vestry/blob/master/spec/vestry.md",
+} as const;
+
+const NETWORKS: Network[] = ["preprod", "preview", "devnet"];
+
+const clean = (v: string | undefined) => (v ?? "").trim();
+const noSlash = (url: string) => url.replace(/\/+$/, "");
+
+export function resolveConfig(env: EnvInput): AppConfig {
+  const asked = clean(env.VITE_CARDANO_NETWORK);
+  const network: Network = (NETWORKS as string[]).includes(asked) ? (asked as Network) : "preprod";
+  const defaults = NETWORK_DEFAULTS[network];
+
+  const demeter = clean(env.VITE_DEMETER_API_KEY);
+  const blockfrost = clean(env.VITE_BLOCKFROST_PROJECT_ID);
+  const yaci = clean(env.VITE_YACI_URL);
+  const koios = clean(env.VITE_KOIOS_URL);
+
+  let provider: ProviderConfig;
+  if (demeter) {
+    provider = {
+      kind: "blockfrost",
+      url: `https://${demeter}.cardano-${network}.blockfrost-m1.demeter.run/api/v0`,
+      label: "Demeter",
+    };
+  } else if (blockfrost) {
+    provider = {
+      kind: "blockfrost",
+      url: `https://cardano-${network}.blockfrost.io/api/v0`,
+      label: "Blockfrost",
+    };
+  } else if (yaci || network === "devnet") {
+    provider = { kind: "yaci", url: yaci || DEVNET_STORE_URL, label: "Yaci DevKit" };
+  } else {
+    provider = { kind: "koios", url: noSlash(koios || defaults.koiosUrl), label: "Koios" };
+  }
+
+  return {
+    network,
+    networkId: 0,
+    provider,
+    explorerUrl: noSlash(clean(env.VITE_EXPLORER_URL) || defaults.explorerUrl),
+    ...APP_DEFAULTS,
+  };
+}
+
+/** The Blockfrost project id, kept apart from the URL (sent as a header). */
+export function blockfrostProjectId(env: EnvInput): string {
+  return clean(env.VITE_BLOCKFROST_PROJECT_ID);
+}
+
+// Explorer links; null when the network has no explorer (devnet).
+const link = (c: AppConfig, path: string) => (c.explorerUrl ? `${c.explorerUrl}/${path}` : null);
+export const txUrl = (c: AppConfig, hash: string) => link(c, `transaction/${hash}`);
+export const addressUrl = (c: AppConfig, address: string) => link(c, `address/${address}`);
+export const tokenUrl = (c: AppConfig, unit: string) => link(c, `token/${unit}`);
+
+export const config: AppConfig = resolveConfig(import.meta.env as EnvInput);

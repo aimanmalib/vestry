@@ -35,3 +35,5 @@ yaci-cli.history
 .yaci-devnet.log
 # Vesting campaign progress files (recipient lists)
 off-chain/*.campaign.json
+# Local devnet demo deployment (off-chain/scripts/devnet-demo.ts)
+/deployments/devnet.json
