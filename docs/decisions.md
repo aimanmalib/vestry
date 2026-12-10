@@ -313,3 +313,36 @@ one deployer-owned policy.
   `<n>:tvest` or `<n>:<unit>`.
 - `spec/vestry.md` is the protocol specification. `spec.test.ts` checks that
   every test its invariant table names exists.
+
+## D18 — Frontend reads through the off-chain library; deployments/<network>.json (2026-12-11)
+
+`frontend/` is a static Vite + React + TypeScript app. It depends on the
+off-chain package (`"vestry-off-chain": "file:../off-chain"`) and calls its
+browser-safe exports for every protocol detail: script hashes
+(`positionScripts`, `marketScripts`, `settingsRefFor`), datum decoding
+(`decodeListing`, `decodeSettings`) and `positionHealth`. No transaction or
+validation logic is duplicated in the frontend.
+
+- **Why:** one implementation of the rules the CLI, the tests and the app all
+  use. Its `prebuild`/`pretest` scripts build the off-chain library first.
+- The app learns which Settings instance (and so which market address) to
+  read from `deployments/<network>.json`, bundled at build time. Shape:
+  `{ "network": "...", "settings": { "seedUtxo": { "txHash", "outputIndex" },
+  "authKeyHash", "applyDelay" } }`; other fields are ignored. A missing or
+  malformed file shows "not deployed on <network> yet" instead of failing.
+  The preprod deployment writes this file.
+- Provider order (`frontend/src/config.ts`): `VITE_DEMETER_API_KEY`, then
+  `VITE_BLOCKFROST_PROJECT_ID`, then `VITE_YACI_URL`, then Koios (the public
+  endpoint by default). Keys go in `frontend/.env.local`, which git ignores; a
+  build without keys reads public Koios. Mainnet is not selectable.
+- `VITE_CARDANO_NETWORK=devnet` reads a local Yaci DevKit store.
+  `just -f off-chain/Justfile devnet-demo` seeds a running devnet (Settings,
+  four grants, three listings, throwaway wallets) and writes
+  `deployments/devnet.json`, which git ignores.
+- Hash routes (`#/`, `#/positions`) and relative asset paths, so the build
+  runs from any static host path without rewrites.
+- This version reads only: Market (listings with position health) and My
+  positions (NFTs the connected CIP-30 wallet holds or has listed). Writing
+  transactions from the app comes next.
+- UI text is in `frontend/src/i18n/en.json`; a test fails when the code looks
+  up a key that is not there.
