@@ -8,7 +8,7 @@ import { GiftCardContract, hasBundledBlueprint } from "./contract.js";
 import { resolveNetwork, waitForTx, waitUntil } from "./node.js";
 import type { BuiltTx } from "@meshsdk/core";
 
-import { launchSettings, ProtocolSettings } from "./settings.js";
+import { DEFAULT_MARKET_FEE_BPS, launchSettings, ProtocolSettings } from "./settings.js";
 
 // End-to-end integration test against a real local devnet (Yaci DevKit):
 // launch a Settings instance, lock a gift card, pause the protocol (redeeming
@@ -55,6 +55,25 @@ async function signAndSubmit(built: BuiltTx): Promise<string> {
   return built.txHash;
 }
 
+/**
+ * Top up `address` from the devnet faucet (`ada` in ADA). A young devnet's
+ * faucet sometimes answers "Topup failed" while its previous top-up is still
+ * settling, so retry a few times before giving up.
+ */
+async function topup(provider: YaciProvider, address: string, ada: string): Promise<void> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      await provider.addressTopup(address, ada);
+      return;
+    } catch (err) {
+      lastErr = err;
+      await wait(3000);
+    }
+  }
+  throw lastErr;
+}
+
 /** Poll `fn` until `ok(result)` or we run out of tries. */
 async function poll<T>(
   fn: () => Promise<T>,
@@ -90,9 +109,9 @@ async function poll<T>(
 
     // Fund from the faucet: a small UTxO usable as collateral + large ones to
     // spend. NOTE: Yaci's topup amount is in ADA, not lovelace.
-    await provider.addressTopup(address, "10"); // collateral
-    await provider.addressTopup(address, "10000");
-    await provider.addressTopup(address, "10000");
+    await topup(provider, address, "10"); // collateral
+    await topup(provider, address, "10000");
+    await topup(provider, address, "10000");
     await poll(
       () => provider.fetchAddressUTxOs(address),
       (utxos) => utxos.length >= 3,
@@ -113,7 +132,10 @@ async function poll<T>(
     const launch = await launchSettings({ ...settingsInput, applyDelay: 0 });
     await waitForTx(provider, await signAndSubmit(launch.built));
     const settings = new ProtocolSettings({ ...settingsInput, deployment: launch.deployment });
-    expect(await settings.read()).toEqual({ paused: false, pending: null });
+    expect(await settings.read()).toEqual({
+      params: { paused: false, marketFeeBps: DEFAULT_MARKET_FEE_BPS, treasury: address },
+      pending: null,
+    });
 
     const contract = new GiftCardContract({
       provider,
@@ -127,7 +149,10 @@ async function poll<T>(
       await waitForTx(provider, await signAndSubmit(proposal.built));
       await waitUntil(provider, proposal.applyAfter);
       await waitForTx(provider, await signAndSubmit(await settings.apply()));
-      expect(await settings.read()).toEqual({ paused, pending: null });
+      expect(await settings.read()).toEqual({
+        params: { paused, marketFeeBps: DEFAULT_MARKET_FEE_BPS, treasury: address },
+        pending: null,
+      });
     };
 
     // Create: mint a unique token and lock 5 ADA at the redeem script address.

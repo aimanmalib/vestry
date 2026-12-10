@@ -1,3 +1,4 @@
+use cardano/address.{Address}
 use cardano/assets.{AssetName, PolicyId}
 use cardano/transaction.{Transaction}
 use contracts_library/settings/utils.{get_settings_datum}
@@ -11,17 +12,30 @@ use contracts_library/settings/utils.{get_settings_datum}
 //   just -f off-chain/Justfile pause           # set pause_protocol = true
 //   just -f off-chain/Justfile unpause         # set pause_protocol = false
 //
-// The gift card is bound to that deployment's settings NFT through the
-// `redeem` validator's parameters.
+// Validators that read it are bound to that deployment's settings NFT through
+// their `settings_policy` / `settings_token_name` parameters.
 
 /// The protocol-wide settings stored in the contracts-library Settings UTxO
-/// (its datum's `current` field). A single-field record encodes as
-/// `Constr(0, [_])`, the shape the library's `settings_typed` validator
-/// requires (the variant this project deploys). To hold more settings, wrap
-/// them in that single field (e.g. `ProtocolSettings { params: Params }`), or
-/// build your own Settings validator with contracts-library-aiken.
+/// (its datum's `current` field). The library's `settings_typed` validator
+/// (the variant this project deploys) only accepts a single-field record,
+/// `Constr(0, [_])`, so every setting lives in `Params`, wrapped in the one
+/// `params` field.
 pub type ProtocolSettings {
+  params: Params,
+}
+
+/// The protocol's settings.
+///
+/// - `pause_protocol`: kill switch. While `True`, actions that move value into
+///   new hands (redeeming a gift card, buying a position) are refused.
+///   Actions that only return value to its owner stay open.
+/// - `market_fee_bps`: market fee in basis points (1/100 of a percent). The
+///   market caps it per listing, so raising it never affects older listings.
+/// - `treasury`: where market fees are paid.
+pub type Params {
   pause_protocol: Bool,
+  market_fee_bps: Int,
+  treasury: Address,
 }
 
 /// Read the settings from the transaction's reference input that holds the
@@ -36,4 +50,13 @@ pub fn read(
   let datum = get_settings_datum(tx, settings_policy, settings_token_name)
   expect settings: ProtocolSettings = datum.current
   settings
+}
+
+/// The settings' `Params`: shorthand for `read(..).params`.
+pub fn read_params(
+  tx: Transaction,
+  settings_policy: PolicyId,
+  settings_token_name: AssetName,
+) -> Params {
+  read(tx, settings_policy, settings_token_name).params
 }

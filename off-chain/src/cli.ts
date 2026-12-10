@@ -12,7 +12,13 @@ import {
   waitForTx,
   waitUntil,
 } from "./node.js";
-import { launchSettings } from "./settings.js";
+import {
+  assertFeeBps,
+  DEFAULT_MARKET_FEE_BPS,
+  launchSettings,
+  type Params,
+  sameParams,
+} from "./settings.js";
 
 // Runnable entry point for `just dev` / `npm start` and the Settings and gift
 // card commands. It submits real transactions when the blueprint is bundled and
@@ -21,8 +27,10 @@ import { launchSettings } from "./settings.js";
 // runs (the npm "pre" hooks call scripts/bundle-blueprint.mjs).
 //
 //   npm start                                 # status: blueprint + env + settings
-//   npx tsx src/cli.ts settings-init [delayMs] # launch the Settings instance
+//   npx tsx src/cli.ts settings-init [delayMs] [feeBps] [treasury]
+//                                             # launch the Settings instance
 //   npx tsx src/cli.ts pause | unpause         # propose + apply the pause flag
+//   npx tsx src/cli.ts set-fee <bps>           # propose + apply the market fee
 //   npx tsx src/cli.ts create <name> <lovelace>
 //   npx tsx src/cli.ts redeem <createTxHash>
 
@@ -57,14 +65,21 @@ async function printStatus(): Promise<void> {
   const { settings } = await createGiftCardContractFromEnv({ env: env.env, deployment });
   try {
     const state = await settings.read();
-    console.log(`Settings: pause_protocol = ${state.paused}`);
+    console.log(`Settings: ${describeParams(state.params)}`);
     if (state.pending) {
       const at = new Date(state.pending.applyAfter).toISOString();
-      console.log(`  pending: pause_protocol = ${state.pending.paused} (apply after ${at})`);
+      console.log(`  pending: ${describeParams(state.pending.params)} (apply after ${at})`);
     }
   } catch (err) {
     console.log(err instanceof Error ? err.message : String(err));
   }
+}
+
+function describeParams(params: Params): string {
+  return (
+    `pause_protocol = ${params.paused}, market_fee_bps = ${params.marketFeeBps}, ` +
+    `treasury = ${params.treasury}`
+  );
 }
 
 function requireEnv(): GiftCardEnv {
@@ -96,7 +111,11 @@ async function connect() {
   return createGiftCardContractFromEnv({ env, deployment });
 }
 
-async function settingsInit(applyDelay: number): Promise<void> {
+async function settingsInit(
+  applyDelay: number,
+  marketFeeBps: number,
+  treasury: string | undefined,
+): Promise<void> {
   const env = requireEnv();
   const { wallet, provider } = await createWalletFromEnv(env);
 
@@ -107,11 +126,12 @@ async function settingsInit(applyDelay: number): Promise<void> {
     console.log(`Funded ${address.slice(0, 20)}… from the devnet faucet.`);
   }
 
-  const { built, deployment } = await launchSettings({
+  const { built, deployment, params } = await launchSettings({
     provider,
     wallet,
     network: await resolveNetwork(env, provider),
     applyDelay,
+    params: { marketFeeBps, treasury: treasury ?? address },
   });
   await built.sign();
   await built.submit();
@@ -119,32 +139,34 @@ async function settingsInit(applyDelay: number): Promise<void> {
   await waitForTx(provider, txHash, address);
   saveDeployment(deployment);
 
-  console.log("Settings launched with pause_protocol = false.");
+  console.log(`Settings launched: ${describeParams(params)}.`);
   console.log(`  tx: ${txHash}`);
-  console.log(`  saved to ${DEPLOYMENT_FILE}; gift cards are bound to it.`);
+  console.log(`  saved to ${DEPLOYMENT_FILE}; validators are bound to it.`);
 }
 
-async function setPaused(paused: boolean): Promise<void> {
+/** Propose `changes` to the settings, wait for the apply delay, apply. */
+async function changeSettings(changes: Partial<Params>): Promise<void> {
   const { settings, provider, wallet } = await connect();
   const address = await wallet.getChangeAddress();
 
   // The settings validator rejects a proposal that doesn't change the value.
   const state = await settings.read();
-  if (state.paused === paused && state.pending === null) {
-    console.log(`Already pause_protocol = ${paused}; nothing to do.`);
+  const target: Params = { ...state.params, ...changes };
+  if (sameParams(state.params, target) && state.pending === null) {
+    console.log(`Already ${describeParams(target)}; nothing to do.`);
     return;
   }
 
   let applyAfter: number;
-  if (state.pending?.paused === paused) {
+  if (state.pending && sameParams(state.pending.params, target)) {
     applyAfter = state.pending.applyAfter;
-    console.log(`pause_protocol = ${paused} is already proposed; applying it.`);
+    console.log(`${describeParams(target)} is already proposed; applying it.`);
   } else {
-    const proposal = await settings.proposePaused(paused);
+    const proposal = await settings.propose(changes);
     await proposal.built.sign();
     await proposal.built.submit();
     const proposeTx = proposal.built.txHash;
-    console.log(`Proposed pause_protocol = ${paused}.`);
+    console.log(`Proposed ${describeParams(proposal.params)}.`);
     console.log(`  tx: ${proposeTx}`);
     await waitForTx(provider, proposeTx, address);
     applyAfter = proposal.applyAfter;
@@ -158,7 +180,7 @@ async function setPaused(paused: boolean): Promise<void> {
   await apply.submit();
   const applyTx = apply.txHash;
   await waitForTx(provider, applyTx, address);
-  console.log(`Applied: pause_protocol = ${paused}.`);
+  console.log(`Applied: ${describeParams(target)}.`);
   console.log(`  tx: ${applyTx}`);
 }
 
@@ -210,19 +232,29 @@ async function main(): Promise<void> {
       await printStatus();
       break;
     case "settings-init": {
+      const usage = "usage: settings-init [applyDelayMs] [marketFeeBps] [treasuryAddress]";
       const delay = Number(args[0] ?? "0");
-      if (!Number.isSafeInteger(delay) || delay < 0) {
-        throw new Error("usage: settings-init [applyDelayMs]");
-      }
-      await settingsInit(delay);
+      if (!Number.isSafeInteger(delay) || delay < 0) throw new Error(usage);
+      const fee = Number(args[1] ?? DEFAULT_MARKET_FEE_BPS);
+      assertFeeBps(fee);
+      // Treasury: the argument, else TREASURY_ADDRESS, else the wallet itself.
+      const treasury = args[2] ?? (process.env.TREASURY_ADDRESS?.trim() || undefined);
+      await settingsInit(delay, fee, treasury);
       break;
     }
     case "pause":
-      await setPaused(true);
+      await changeSettings({ paused: true });
       break;
     case "unpause":
-      await setPaused(false);
+      await changeSettings({ paused: false });
       break;
+    case "set-fee": {
+      const fee = Number(args[0]);
+      if (args[0] === undefined) throw new Error("usage: set-fee <marketFeeBps>");
+      assertFeeBps(fee);
+      await changeSettings({ marketFeeBps: fee });
+      break;
+    }
     case "create":
       if (args.length < 2) {
         throw new Error("usage: create <tokenName> <lovelace>");
@@ -238,7 +270,7 @@ async function main(): Promise<void> {
     default:
       throw new Error(
         `Unknown command "${command}". ` +
-          "Use: status | settings-init | pause | unpause | create | redeem",
+          "Use: status | settings-init | pause | unpause | set-fee | create | redeem",
       );
   }
 }

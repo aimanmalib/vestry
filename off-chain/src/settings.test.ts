@@ -3,8 +3,13 @@ import { settingsDatumToData } from "@contracts-library/meshjs";
 import { describe, expect, it } from "vitest";
 
 import {
+  addressData,
+  assertFeeBps,
   decodeSettings,
+  type Params,
+  paramsData,
   protocolSettingsData,
+  sameParams,
   type SettingsDeployment,
   settingsRefFor,
 } from "./settings.js";
@@ -34,31 +39,81 @@ describe("ProtocolSettings off-chain", () => {
     );
   });
 
-  it.each([true, false])("round-trips pause_protocol = %s through the datum", (paused) => {
-    const cbor = serializeData(
+  // Fixtures: an enterprise key address, a base address with a key stake
+  // credential, and a script address (built from fixed hashes).
+  const KEY_ADDR = "addr_test1vqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd9tg5t";
+  const PARAMS: Params = { paused: false, marketFeeBps: 100, treasury: KEY_ADDR };
+
+  const datumCbor = (current: Params, next: Params | null, nextApply: number | null) =>
+    serializeData(
       settingsDatumToData({
-        current: protocolSettingsData(paused),
-        next: protocolSettingsData(!paused),
-        nextApply: 1_700_000_000_000,
+        current: protocolSettingsData(current),
+        next: next ? protocolSettingsData(next) : null,
+        nextApply,
       }),
       "Mesh",
     );
-    expect(decodeSettings(cbor).state).toEqual({
-      paused,
-      pending: { paused: !paused, applyAfter: 1_700_000_000_000 },
+
+  it.each([true, false])("round-trips pause_protocol = %s through the datum", (paused) => {
+    const current = { ...PARAMS, paused };
+    const next = { ...PARAMS, paused: !paused, marketFeeBps: 250 };
+    expect(decodeSettings(datumCbor(current, next, 1_700_000_000_000), 0).state).toEqual({
+      params: current,
+      pending: { params: next, applyAfter: 1_700_000_000_000 },
     });
   });
 
   it("decodes a datum with no pending proposal", () => {
+    expect(decodeSettings(datumCbor(PARAMS, null, null), 0).state).toEqual({
+      params: PARAMS,
+      pending: null,
+    });
+  });
+
+  it("re-encodes the decoded datum byte for byte", () => {
+    const cbor = datumCbor(PARAMS, { ...PARAMS, paused: true }, 42);
+    const { datum } = decodeSettings(cbor, 0);
+    expect(serializeData(settingsDatumToData(datum), "Mesh")).toBe(cbor);
+  });
+
+  it("round-trips base and script treasury addresses", async () => {
+    const { serializeAddressObj, pubKeyAddress, scriptAddress } = await import("@meshsdk/core");
+    const key = "11".repeat(28);
+    const stake = "22".repeat(28);
+    const base = serializeAddressObj(pubKeyAddress(key, stake), 0);
+    const script = serializeAddressObj(scriptAddress(key), 0);
+    for (const treasury of [base, script]) {
+      const params = { ...PARAMS, treasury };
+      expect(decodeSettings(datumCbor(params, null, null), 0).state.params).toEqual(params);
+    }
+  });
+
+  it("encodes Params as Constr 0 [Bool, Int, Address] inside ProtocolSettings", () => {
+    expect(protocolSettingsData(PARAMS)).toEqual(mConStr0([paramsData(PARAMS)]));
+    expect(paramsData(PARAMS)).toEqual(
+      mConStr0([mConStr0([]), 100, addressData(KEY_ADDR)]),
+    );
+  });
+
+  it("rejects fees outside 0..10000 bps", () => {
+    for (const bad of [-1, 10_001, 1.5, Number.NaN]) {
+      expect(() => assertFeeBps(bad)).toThrow(/basis points/);
+    }
+    expect(() => assertFeeBps(0)).not.toThrow();
+    expect(() => assertFeeBps(10_000)).not.toThrow();
+  });
+
+  it("compares Params by value", () => {
+    expect(sameParams(PARAMS, { ...PARAMS })).toBe(true);
+    expect(sameParams(PARAMS, { ...PARAMS, marketFeeBps: 101 })).toBe(false);
+  });
+
+  it("rejects the scaffold's bare { pause_protocol } shape", () => {
     const cbor = serializeData(
-      settingsDatumToData({
-        current: protocolSettingsData(false),
-        next: null,
-        nextApply: null,
-      }),
+      settingsDatumToData({ current: mConStr0([mConStr0([])]), next: null, nextApply: null }),
       "Mesh",
     );
-    expect(decodeSettings(cbor).state).toEqual({ paused: false, pending: null });
+    expect(() => decodeSettings(cbor, 0)).toThrow(/not a ProtocolSettings record/);
   });
 
   it("rejects a value that is not a ProtocolSettings record", () => {
@@ -66,6 +121,6 @@ describe("ProtocolSettings off-chain", () => {
       settingsDatumToData({ current: mConStr0([5]), next: null, nextApply: null }),
       "Mesh",
     );
-    expect(() => decodeSettings(cbor)).toThrow(/not a ProtocolSettings record/);
+    expect(() => decodeSettings(cbor, 0)).toThrow(/not a ProtocolSettings record/);
   });
 });
