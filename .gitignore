@@ -23,3 +23,7 @@ off-chain/.env
 # OS
 .DS_Store
 Thumbs.db
+
+# Yaci DevKit CLI writes these into the working directory
+logs/
+yaci-cli.history
