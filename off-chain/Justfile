@@ -55,11 +55,16 @@ set-fee bps: _install
 holder-register: _install
     npx tsx src/cli.ts holder-register
 
-# Create a grant: mint a position NFT and lock <lovelace>, vesting linearly over
+# Mint <amount> demo tokens (tVEST) under a policy only your key can sign.
+demo-mint amount="1000000": _install
+    npx tsx src/cli.ts demo-mint {{amount}}
+
+# Create a grant: mint a position NFT and lock <lovelace> (or "<n>:tvest" for
+# your demo token, "<n>:<unit>" for any token you hold), vesting linearly over
 # <duration> ms from now; the locker may recover the rest <recovery> ms after
 # the end (default 30 days). The NFT goes to [recipient] (default: your wallet).
-grant-create lovelace duration recovery="2592000000" recipient="": _install
-    npx tsx src/cli.ts grant-create {{lovelace}} {{duration}} {{recovery}} {{recipient}}
+grant-create amount duration recovery="2592000000" recipient="": _install
+    npx tsx src/cli.ts grant-create {{amount}} {{duration}} {{recovery}} {{recipient}}
 
 # Claim what has vested on <position> (hex asset name or full unit). Your
 # wallet must hold the position NFT.

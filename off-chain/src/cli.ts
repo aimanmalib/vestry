@@ -27,6 +27,7 @@ import {
   readCampaignChain,
   runCampaign,
 } from "./campaign.js";
+import { buildDemoMint, demoTokenAsset, walletPaymentKeyHash } from "./demo-token.js";
 import { type ListingUtxo, MarketContract } from "./market.js";
 import { PositionContract } from "./position.js";
 import {
@@ -51,7 +52,9 @@ import {
 //   npx tsx src/cli.ts pause | unpause         # propose + apply the pause flag
 //   npx tsx src/cli.ts set-fee <bps>           # propose + apply the market fee
 //   npx tsx src/cli.ts holder-register        # register the position holder (once)
-//   npx tsx src/cli.ts grant-create <lovelace> <durationMs> [recoveryDelayMs] [recipient]
+//   npx tsx src/cli.ts demo-mint [amount]     # mint demo tokens (tVEST) under your own policy
+//   npx tsx src/cli.ts grant-create <amount> <durationMs> [recoveryDelayMs] [recipient]
+//                                             # <amount>: lovelace, or "<n>:tvest" / "<n>:<unit>"
 //   npx tsx src/cli.ts grant-claim <position> # claim what has vested
 //   npx tsx src/cli.ts grant-close <position> # burn the NFT of a claimed position
 //   npx tsx src/cli.ts health <position>      # is the position backed?
@@ -254,18 +257,44 @@ async function holderRegister(): Promise<void> {
   console.log(`  tx: ${txHash}`);
 }
 
+/** Parse a grant amount: lovelace, "<n>:tvest" (your demo token) or "<n>:<unit>". */
+function vestedAsset(arg: string, keyHash: string) {
+  const [qty = "", asset] = arg.split(":");
+  const total = /^[0-9]+$/.test(qty) ? BigInt(qty) : 0n;
+  if (total <= 0n) return undefined;
+  if (asset === undefined || asset.toLowerCase() === "ada") return { policyId: "", assetName: "", total };
+  if (asset.toLowerCase() === "tvest") return demoTokenAsset(keyHash, total);
+  const unit = asset.toLowerCase();
+  if (!/^[0-9a-f]{56}([0-9a-f]{2}){0,32}$/.test(unit)) return undefined;
+  return { policyId: unit.slice(0, 56), assetName: unit.slice(56), total };
+}
+
+async function demoMint(arg: string | undefined): Promise<void> {
+  const amount = BigInt(arg ?? "1000000");
+  const env = requireEnv();
+  const { wallet, provider } = await createWalletFromEnv(env);
+  const network = await resolveNetwork(env, provider);
+  const address = await wallet.getChangeAddress();
+  const { built, unit } = await buildDemoMint({ provider, network, wallet, amount });
+  const txHash = await submitAndWait(provider, built, address);
+  console.log(`Minted ${amount} demo tokens.`);
+  console.log(`  unit: ${unit}`);
+  console.log(`  tx:   ${txHash}`);
+}
+
 async function grantCreate(args: string[]): Promise<void> {
-  const usage = "usage: grant-create <lovelace> <durationMs> [recoveryDelayMs] [recipient]";
-  const lovelace = BigInt(args[0] ?? "0");
+  const usage = "usage: grant-create <lovelace | n:tvest | n:unit> <durationMs> [recoveryDelayMs] [recipient]";
   const duration = Number(args[1]);
   const recoveryDelay = Number(args[2] ?? DEFAULT_RECOVERY_DELAY_MS);
-  if (lovelace <= 0n || !(duration > 0) || !(recoveryDelay > 0)) throw new Error(usage);
+  if (!(duration > 0) || !(recoveryDelay > 0)) throw new Error(usage);
 
   const { positions, wallet, provider } = await connectPositions();
   const address = await wallet.getChangeAddress();
+  const asset = vestedAsset(args[0] ?? "", await walletPaymentKeyHash(wallet));
+  if (asset === undefined) throw new Error(usage);
   const start = await chainTime(provider);
   const created = await positions.createGrant({
-    vesting: [{ policyId: "", assetName: "", total: lovelace }],
+    vesting: [asset],
     startTime: start,
     endTime: start + duration,
     recoveryTime: start + duration + recoveryDelay,
@@ -491,6 +520,9 @@ async function main(): Promise<void> {
     case "holder-register":
       await holderRegister();
       break;
+    case "demo-mint":
+      await demoMint(args[0]);
+      break;
     case "grant-create":
       await grantCreate(args);
       break;
@@ -525,7 +557,7 @@ async function main(): Promise<void> {
       throw new Error(
         `Unknown command "${command}". ` +
           "Use: status | settings-init | pause | unpause | set-fee | " +
-          "holder-register | grant-create | grant-claim | grant-close | health | " +
+          "holder-register | demo-mint | grant-create | grant-claim | grant-close | health | " +
           "listings | market-list | market-buy | market-cancel | campaign-create | campaign-report",
       );
   }

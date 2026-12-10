@@ -13,3 +13,4 @@ export * from "./position.js";
 export * from "./position-health.js";
 export * from "./settings.js";
 export * from "./campaign.js";
+export * from "./demo-token.js";
