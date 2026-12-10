@@ -8,6 +8,7 @@
 // "vestry-off-chain/node" subpath so they never reach a browser
 // bundle.
 export * from "./contract.js";
+export * from "./market.js";
 export * from "./position.js";
 export * from "./position-health.js";
 export * from "./settings.js";

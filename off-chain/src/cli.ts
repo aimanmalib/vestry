@@ -12,6 +12,7 @@ import {
   waitForTx,
   waitUntil,
 } from "./node.js";
+import { type ListingUtxo, MarketContract } from "./market.js";
 import { PositionContract } from "./position.js";
 import {
   assertFeeBps,
@@ -20,6 +21,7 @@ import {
   launchSettings,
   type Params,
   sameParams,
+  settingsRefFor,
 } from "./settings.js";
 
 // Runnable entry point for `just dev` / `npm start` and the Settings and gift
@@ -40,6 +42,10 @@ import {
 //   npx tsx src/cli.ts grant-claim <position> # claim what has vested
 //   npx tsx src/cli.ts grant-close <position> # burn the NFT of a claimed position
 //   npx tsx src/cli.ts health <position>      # is the position backed?
+//   npx tsx src/cli.ts listings               # open market listings
+//   npx tsx src/cli.ts market-list <position> <priceLovelace> [maxFeeBps]
+//   npx tsx src/cli.ts market-buy <position>  # buy a listed position
+//   npx tsx src/cli.ts market-cancel <position>
 //
 // <position> is the NFT's hex asset name, or its full unit (policy id + name).
 
@@ -326,6 +332,68 @@ async function health(arg: string | undefined): Promise<void> {
   }
 }
 
+async function connectMarket() {
+  const env = requireEnv();
+  const deployment = loadDeployment();
+  if (deployment === null) {
+    throw new Error(`No Settings instance (${DEPLOYMENT_FILE} missing). Launch one first: settings-init`);
+  }
+  const { wallet, provider } = await createWalletFromEnv(env);
+  const network = await resolveNetwork(env, provider);
+  const positions = new PositionContract({ provider, wallet, network, networkId: env.networkId });
+  const settings = settingsRefFor(deployment, env.networkId);
+  const market = new MarketContract({ provider, wallet, network, settings, positions });
+  return { market, positions, wallet, provider };
+}
+
+async function listingArg(market: MarketContract, positions: PositionContract, arg: string | undefined): Promise<ListingUtxo> {
+  const name = positionArg(positions, arg);
+  const listing = await market.listingOf(name);
+  if (listing === undefined) throw new Error(`Position ${name} is not listed at ${market.address}`);
+  return listing;
+}
+
+async function listings(): Promise<void> {
+  const { market } = await connectMarket();
+  const open = await market.listings();
+  console.log(`Market ${market.address}: ${open.length} listing(s)`);
+  for (const { listing } of open) {
+    const backing = listing.minBacking.map((b) => `${b.quantity} ${b.policyId === "" ? "lovelace" : b.policyId + b.assetName}`);
+    console.log(`  ${listing.positionName}: ${listing.priceLovelace} lovelace, max fee ${listing.maxFeeBps} bps`);
+    console.log(`    min backing: ${backing.join(", ")}`);
+  }
+}
+
+async function marketList(args: string[]): Promise<void> {
+  const usage = "usage: market-list <position> <priceLovelace> [maxFeeBps]";
+  const { market, positions, wallet, provider } = await connectMarket();
+  const name = positionArg(positions, args[0]);
+  const price = BigInt(args[1] ?? "0");
+  if (price <= 0n) throw new Error(usage);
+  const maxFeeBps = args[2] === undefined ? undefined : Number(args[2]);
+  if (maxFeeBps !== undefined) assertFeeBps(maxFeeBps);
+  const { built, listing } = await market.list(name, { priceLovelace: price, maxFeeBps });
+  const txHash = await submitAndWait(provider, built, await wallet.getChangeAddress());
+  console.log(`Position ${name} listed at ${price} lovelace (max fee ${listing.maxFeeBps} bps).`);
+  console.log(`  tx: ${txHash}`);
+}
+
+async function marketBuy(arg: string | undefined): Promise<void> {
+  const { market, positions, wallet, provider } = await connectMarket();
+  const listing = await listingArg(market, positions, arg);
+  const txHash = await submitAndWait(provider, await market.buy(listing), await wallet.getChangeAddress());
+  console.log(`Bought position ${listing.listing.positionName}.`);
+  console.log(`  tx: ${txHash}`);
+}
+
+async function marketCancel(arg: string | undefined): Promise<void> {
+  const { market, positions, wallet, provider } = await connectMarket();
+  const listing = await listingArg(market, positions, arg);
+  const txHash = await submitAndWait(provider, await market.cancel(listing), await wallet.getChangeAddress());
+  console.log(`Listing of ${listing.listing.positionName} cancelled.`);
+  console.log(`  tx: ${txHash}`);
+}
+
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
 
@@ -385,11 +453,24 @@ async function main(): Promise<void> {
     case "health":
       await health(args[0]);
       break;
+    case "listings":
+      await listings();
+      break;
+    case "market-list":
+      await marketList(args);
+      break;
+    case "market-buy":
+      await marketBuy(args[0]);
+      break;
+    case "market-cancel":
+      await marketCancel(args[0]);
+      break;
     default:
       throw new Error(
         `Unknown command "${command}". ` +
           "Use: status | settings-init | pause | unpause | set-fee | create | redeem | " +
-          "holder-register | grant-create | grant-claim | grant-close | health",
+          "holder-register | grant-create | grant-claim | grant-close | health | " +
+          "listings | market-list | market-buy | market-cancel",
       );
   }
 }

@@ -87,5 +87,22 @@ grant-close position: _install
 health position: _install
     npx tsx src/cli.ts health {{position}}
 
+# Open market listings: position, price, max fee, minimum backing.
+listings: _install
+    npx tsx src/cli.ts listings
+
+# List <position> for sale at <price> lovelace. Claims what has vested first,
+# in the same transaction. [maxfee] caps the fee in bps (default: current).
+market-list position price maxfee="": _install
+    npx tsx src/cli.ts market-list {{position}} {{price}} {{maxfee}}
+
+# Buy listed <position>. Refused unless its backing grant is Healthy.
+market-buy position: _install
+    npx tsx src/cli.ts market-buy {{position}}
+
+# Take your listing of <position> back. Works while the protocol is paused.
+market-cancel position: _install
+    npx tsx src/cli.ts market-cancel {{position}}
+
 clean:
     @rm -rf node_modules dist
