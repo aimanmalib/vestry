@@ -12,3 +12,4 @@ export * from "./market.js";
 export * from "./position.js";
 export * from "./position-health.js";
 export * from "./settings.js";
+export * from "./campaign.js";

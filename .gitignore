@@ -33,3 +33,5 @@ yaci-cli.history
 /on-chain/plutus.json
 # Ephemeral devnet log written by `just test`
 .yaci-devnet.log
+# Vesting campaign progress files (recipient lists)
+off-chain/*.campaign.json

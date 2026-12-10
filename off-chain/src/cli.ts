@@ -1,3 +1,8 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { basename } from "node:path";
+
+import { deserializeAddress } from "@meshsdk/core";
+
 import { getBundledValidators, hasBundledBlueprint } from "./contract.js";
 import {
   createGiftCardContractFromEnv,
@@ -12,6 +17,16 @@ import {
   waitForTx,
   waitUntil,
 } from "./node.js";
+import {
+  campaignNeeds,
+  campaignReport,
+  type CampaignManifest,
+  newCampaign,
+  parseCampaignCsv,
+  parseCampaignManifest,
+  readCampaignChain,
+  runCampaign,
+} from "./campaign.js";
 import { type ListingUtxo, MarketContract } from "./market.js";
 import { PositionContract } from "./position.js";
 import {
@@ -46,6 +61,9 @@ import {
 //   npx tsx src/cli.ts market-list <position> <priceLovelace> [maxFeeBps]
 //   npx tsx src/cli.ts market-buy <position>  # buy a listed position
 //   npx tsx src/cli.ts market-cancel <position>
+//   npx tsx src/cli.ts campaign-create <csv> <durationMs> [recoveryDelayMs]
+//                                             # one grant per CSV row (resumable)
+//   npx tsx src/cli.ts campaign-report <csv|manifest>
 //
 // <position> is the NFT's hex asset name, or its full unit (policy id + name).
 
@@ -394,6 +412,91 @@ async function marketCancel(arg: string | undefined): Promise<void> {
   console.log(`  tx: ${txHash}`);
 }
 
+/** `rewards.csv` → `rewards.campaign.json`: where a campaign's progress is saved. */
+function manifestPath(arg: string): string {
+  return arg.endsWith(".campaign.json") ? arg : arg.replace(/\.csv$/i, "") + ".campaign.json";
+}
+
+async function campaignCreate(args: string[]): Promise<void> {
+  const usage = "usage: campaign-create <csv> <durationMs> [recoveryDelayMs]";
+  const [csv, durationArg, recoveryArg] = args;
+  if (csv === undefined) throw new Error(usage);
+  const out = manifestPath(csv);
+  const { positions, wallet, provider } = await connectPositions();
+  const address = await wallet.getChangeAddress();
+
+  let manifest: CampaignManifest;
+  if (existsSync(out)) {
+    manifest = parseCampaignManifest(readFileSync(out, "utf8"));
+    console.log(`Resuming campaign ${manifest.name} from ${out}.`);
+  } else {
+    const duration = Number(durationArg);
+    const recoveryDelay = Number(recoveryArg ?? DEFAULT_RECOVERY_DELAY_MS);
+    if (!(duration > 0) || !(recoveryDelay > 0)) throw new Error(usage);
+    const rows = parseCampaignCsv(readFileSync(csv, "utf8"), positions.networkId);
+    const start = await chainTime(provider);
+    const lockerHash = deserializeAddress(address).pubKeyHash;
+    manifest = newCampaign(positions, rows, {
+      name: basename(csv).replace(/\.csv$/i, ""),
+      startTime: start,
+      endTime: start + duration,
+      recoveryTime: start + duration + recoveryDelay,
+      locker: { kind: "key", hash: lockerHash },
+    });
+  }
+
+  const balance = new Map<string, bigint>();
+  for (const a of await wallet.getBalance()) balance.set(a.unit, (balance.get(a.unit) ?? 0n) + BigInt(a.quantity));
+  for (const [unit, need] of campaignNeeds(manifest)) {
+    const have = balance.get(unit) ?? 0n;
+    if (have < need) throw new Error(`The wallet holds ${have} ${unit}; the pending grants need about ${need}`);
+  }
+
+  const pending = manifest.grants.filter((g) => g.txHash === undefined).length;
+  console.log(`Creating ${pending} of ${manifest.grants.length} grants, one transaction each.`);
+  await runCampaign({
+    positions,
+    manifest,
+    submit: (built) => submitAndWait(provider, built, address),
+    onGrant: (m, i) => {
+      writeFileSync(out, JSON.stringify(m, null, 2) + "\n");
+      const g = m.grants[i]!;
+      console.log(`  ${i + 1}/${m.grants.length} ${g.recipient.slice(0, 20)}… position ${g.position} tx ${g.txHash} (${g.sizeBytes} B)`);
+    },
+  });
+  writeFileSync(out, JSON.stringify(manifest, null, 2) + "\n");
+  console.log(`Campaign saved to ${out}. Report: campaign-report ${out}`);
+}
+
+async function campaignReportCommand(arg: string | undefined): Promise<void> {
+  if (arg === undefined) throw new Error("usage: campaign-report <csv|manifest>");
+  const manifest = parseCampaignManifest(readFileSync(manifestPath(arg), "utf8"));
+  const env = requireEnv();
+  const { provider } = await createWalletFromEnv(env);
+  let listed: string[] = [];
+  if (loadDeployment() !== null) {
+    const { market } = await connectMarket();
+    listed = (await market.listings()).map((l) => l.listing.positionName);
+  }
+  const at = await chainTime(provider);
+  const r = campaignReport(manifest, await readCampaignChain(provider, manifest, listed), at);
+  const unit = manifest.asset.policyId === "" ? "lovelace" : manifest.asset.policyId + manifest.asset.assetName;
+  const t = r.totals;
+  console.log(`Campaign ${manifest.name} at ${new Date(at).toISOString()} (${unit})`);
+  console.log(`  grants:    ${t.created} created of ${t.grants}`);
+  console.log(`  allocated: ${t.allocated}`);
+  console.log(`  vested:    ${t.vested}`);
+  console.log(`  claimed:   ${t.claimed}`);
+  console.log(`  locked:    ${t.locked}`);
+  console.log(`  listed:    ${t.listed} position(s), ${t.listedAllocated} allocated`);
+  for (const row of r.rows) {
+    console.log(
+      `  ${row.position ?? "(pending)"} ${row.status} allocated ${row.allocated} vested ${row.vested} ` +
+        `claimed ${row.claimed}${row.listed ? " listed" : ""}`,
+    );
+  }
+}
+
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
 
@@ -465,12 +568,18 @@ async function main(): Promise<void> {
     case "market-cancel":
       await marketCancel(args[0]);
       break;
+    case "campaign-create":
+      await campaignCreate(args);
+      break;
+    case "campaign-report":
+      await campaignReportCommand(args[0]);
+      break;
     default:
       throw new Error(
         `Unknown command "${command}". ` +
           "Use: status | settings-init | pause | unpause | set-fee | create | redeem | " +
           "holder-register | grant-create | grant-claim | grant-close | health | " +
-          "listings | market-list | market-buy | market-cancel",
+          "listings | market-list | market-buy | market-cancel | campaign-create | campaign-report",
       );
   }
 }

@@ -106,3 +106,15 @@ market-cancel position: _install
 
 clean:
     @rm -rf node_modules dist
+
+# Create a vesting reward campaign: one grant per row of <csv> (columns
+# address,amount; amount in lovelace), all vesting over <duration> ms from now,
+# locked by your wallet. One transaction per grant; progress is saved to
+# <csv minus .csv>.campaign.json, and a rerun resumes from it.
+campaign-create csv duration recovery="2592000000": _install
+    npx tsx src/cli.ts campaign-create {{csv}} {{duration}} {{recovery}}
+
+# Report a campaign from chain data: allocated, vested, claimed, still locked
+# and listed on the market.
+campaign-report manifest: _install
+    npx tsx src/cli.ts campaign-report {{manifest}}

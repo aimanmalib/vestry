@@ -250,3 +250,30 @@ attack fails the build, as the ledger would.
 Devnet tests (`market.integration.test.ts`) cover I5, I6, I7 and I9. The two
 devnet test files run in parallel against one chain, so holder registration
 in tests tolerates the other file having registered first.
+
+## D15 — Vesting campaigns: one transaction per grant, resumable manifest (2026-12-11)
+
+`off-chain/src/campaign.ts` creates a reward campaign: one position per row of
+an `address,amount` CSV, all on one schedule, in one asset, locked by the
+sender's wallet (the sender may recover unclaimed value after `recoveryTime`).
+
+- **One transaction per grant, chained.** `position_mint` accepts exactly one
+  NFT per transaction (I3), so a campaign of N recipients is N transactions.
+  Allowing several mints per transaction would change the policy and I3 for a
+  saving in fees only; not done. Each grant transaction is measured (signed
+  size, fee) and recorded; the devnet test checks it stays far below the
+  16 384-byte limit.
+- **Resumable.** Progress is saved to `<name>.campaign.json` after each
+  confirmed grant (git-ignored: it lists recipients). A rerun skips grants
+  that already have a transaction hash.
+- **Report from chain data only.** Per grant: allocated, vested (the library's
+  `vestedQuantity`), claimed (what has left the grant UTxO, capped at the
+  allocation), still locked, health status, and whether the NFT is listed on
+  the market. A grant with no backed UTxO left is `closed`.
+- Before submitting, the CLI checks the wallet covers the pending grants plus
+  the NFT outputs and a fee allowance (`campaignNeeds`).
+
+CLI: `just campaign-create <csv> <durationMs>`, `just campaign-report <file>`.
+Example input: `off-chain/examples/campaign.example.csv`. Devnet test:
+`campaign.integration.test.ts` (three recipients; one claims, one lists; the
+report matches the chain).

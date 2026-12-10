@@ -1,0 +1,6 @@
+# Example vesting campaign: one grant per row.
+# amount is in lovelace (1 ADA = 1000000). Replace the addresses with your recipients.
+address,amount
+addr_test1vzs6rgdp5xs6rgdp5xs6rgdp5xs6rgdp5xs6rgdp5xs6rggfw5wvl,250000000
+addr_test1vzet9v4jk2et9v4jk2et9v4jk2et9v4jk2et9v4jk2et9vspneuyz,100000000
+addr_test1vrpu8s7rc0pu8s7rc0pu8s7rc0pu8s7rc0pu8s7rc0pu8sclmre6l,50000000
