@@ -33,7 +33,7 @@ import {
 import blake from "blakejs";
 
 import { bundledBlueprint } from "./blueprint.generated.js";
-import { findValidator, type GiftCardProvider, LANGUAGE_VERSION } from "./contract.js";
+import { findValidator, type ContractProvider, LANGUAGE_VERSION } from "./contract.js";
 import {
   assetUnit,
   decodeVestingDatum,
@@ -147,7 +147,7 @@ export type GrantTerms = {
 };
 
 export type PositionContractInput = {
-  provider: GiftCardProvider;
+  provider: ContractProvider;
   wallet: TxWallet;
   network: NetworkInput;
   /** 0 for test networks, 1 for mainnet. Default 0. */
@@ -157,7 +157,7 @@ export type PositionContractInput = {
 export class PositionContract {
   readonly scripts: PositionScripts;
   readonly networkId: number;
-  private readonly provider: GiftCardProvider;
+  private readonly provider: ContractProvider;
   private readonly wallet: TxWallet;
   private readonly builder: TxBuilder;
 

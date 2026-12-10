@@ -1,5 +1,5 @@
-# Off-chain component (MeshJS + contracts-library, beta) — GiftCard gated by
-# the Settings protocol's pause flag
+# Off-chain component (MeshJS + contracts-library, beta) — positions, market
+# and campaigns, gated by the Settings protocol's pause flag
 # Part of vestry
 #
 # @meshsdk/core is pinned exactly in package.json, within the Mesh 2 peer
@@ -49,18 +49,6 @@ unpause: _install
 # Set the market fee: propose market_fee_bps = <bps>, then apply it.
 set-fee bps: _install
     npx tsx src/cli.ts set-fee {{bps}}
-
-# Create a gift card: mint a token and lock <lovelace> at the script address.
-# Submits to the local devnet if one is running (INDEXER_URL in ../.env), else
-# to Demeter (needs DEMETER_API_KEY). Needs MNEMONIC either way — see
-# .env.example.
-create token lovelace: _install
-    npx tsx src/cli.ts create {{token}} {{lovelace}}
-
-# Redeem the gift card produced by the create transaction <txhash>. Fails while
-# the protocol is paused.
-redeem txhash: _install
-    npx tsx src/cli.ts redeem {{txhash}}
 
 # Register the global position holder's stake credential. Once per deployment;
 # the 2 ADA deposit stays with the credential (it is never unregistered).

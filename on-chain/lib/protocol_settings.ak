@@ -27,7 +27,7 @@ pub type ProtocolSettings {
 /// The protocol's settings.
 ///
 /// - `pause_protocol`: kill switch. While `True`, actions that move value into
-///   new hands (redeeming a gift card, buying a position) are refused.
+///   new hands (buying a position) are refused.
 ///   Actions that only return value to its owner stay open.
 /// - `market_fee_bps`: market fee in basis points (1/100 of a percent). The
 ///   market caps it per listing, so raising it never affects older listings.

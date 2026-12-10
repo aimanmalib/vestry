@@ -27,7 +27,7 @@ import { bundledBlueprint } from "./blueprint.generated.js";
 import {
   findSettingsUtxo,
   findValidator,
-  type GiftCardProvider,
+  type ContractProvider,
   LANGUAGE_VERSION,
   type SettingsRef,
 } from "./contract.js";
@@ -249,7 +249,7 @@ export type BuyOptions = {
 };
 
 export type MarketContractInput = {
-  provider: GiftCardProvider;
+  provider: ContractProvider;
   wallet: TxWallet;
   network: NetworkInput;
   settings: SettingsRef;
@@ -260,7 +260,7 @@ export type MarketContractInput = {
 
 export class MarketContract {
   readonly scripts: MarketScripts;
-  private readonly provider: GiftCardProvider;
+  private readonly provider: ContractProvider;
   private readonly wallet: TxWallet;
   private readonly settings: SettingsRef;
   private readonly positions: PositionContract;

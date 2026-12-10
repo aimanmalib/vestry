@@ -277,3 +277,20 @@ CLI: `just campaign-create <csv> <durationMs>`, `just campaign-report <file>`.
 Example input: `off-chain/examples/campaign.example.csv`. Devnet test:
 `campaign.integration.test.ts` (three recipients; one claims, one lists; the
 report matches the chain).
+
+## D16 — Remove the gift-card example (2026-12-11)
+
+The `cardano-init` worked example (`giftcard.ak`: the `gift_card` policy and
+the `redeem` validator, its spec, its off-chain contract and devnet test) is
+removed. Vestry's own validators replace it, as the template intends.
+
+- The Settings wiring stays: `market` reads the same Settings instance
+  (pause flag, market fee, treasury); `settings-init`, `pause`, `unpause` and
+  `set-fee` are unchanged.
+- The devnet check that a paused protocol blocks a value-moving action now
+  lives in the market test I7 (buy fails while paused; cancel and claim work).
+- `off-chain/src/contract.ts` keeps only the shared core: blueprint lookup,
+  `ContractProvider` (was `GiftCardProvider`), `SettingsRef`,
+  `findSettingsUtxo`. `node.ts` exposes `createSettingsFromEnv` and
+  `VestryEnv` (was `GiftCardEnv`).
+- The CLI `create` and `redeem` commands are gone.
