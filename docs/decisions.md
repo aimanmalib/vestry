@@ -37,3 +37,58 @@ unvested positions on Cardano preprod.
 | Node.js | 22 |
 
 `cardano-init doctor` reports all dependencies present.
+
+## D5 — ContractsLibrary pinned at v0.2.0 on both sides (2026-12-10)
+
+`@contracts-library/meshjs` is pinned at `0.2.0` (exact, `off-chain/package.json`)
+and `contracts-library-aiken` is bumped from the scaffold's `v0.1.0` to `v0.2.0`
+(`on-chain/aiken.toml`), so both sides name the same release. The aiken
+package's changelog states v0.2.0 has no on-chain changes: compiled scripts
+equal v0.1.0, only API docs changed. Bump both together.
+
+Notes from reading the library at v0.2.0:
+
+- Linear Vesting is used unchanged through `lockParts` / `claimParts` /
+  `cancelParts`. Times are POSIX milliseconds. A claim's "now" is the
+  validity range's lower bound. `recoveryTime > endTime` is enforced by the
+  builder.
+- `is_authorized` accepts a `Script` credential when a withdrawal for it is
+  merely present. One withdraw-0 satisfies every check for that credential in
+  the transaction. So the authorizing script itself must check the
+  transaction (Vestry's `position_holder` checks that an input holds the
+  position NFT).
+
+## D6 — Script credential registration follows the library's withdraw-0 pattern (2026-12-10)
+
+A withdraw-0 script runs only once its stake credential is registered. Since
+Conway the deposit-carrying `reg_cert` runs the script's `publish` handler.
+The library's `withdraw_zero.accept_registration` accepts
+`RegisterCredential` and refuses every other certificate. Off-chain,
+`registerWithdrawalScript` / `deregisterWithdrawalScript` emit `reg_cert` /
+`unreg_cert` with the script as witness and a unit redeemer.
+
+`position_holder` copies this pattern with one change: `UnregisterCredential`
+is accepted only when the same transaction burns the position NFT. That lets a
+closed position reclaim its deposit, and nobody else can deregister it.
+
+Script credentials are authorized with
+`ScriptAuthorizer { scriptCbor, redeemer }` (redeemer defaults to unit); the
+library checks the script hash against the credential in the datum.
+
+## D7 — Settings value: `ProtocolSettings { params: Params }` (2026-12-10)
+
+The deployed Settings validator is the library's precompiled `settings_typed`,
+which accepts only a single-field record. All settings are wrapped in one
+field: `Params { pause_protocol: Bool, market_fee_bps: Int, treasury: Address }`.
+`read` / `read_params` (`on-chain/lib/protocol_settings.ak`) and
+`off-chain/src/settings.ts` share this shape. The CLI gained `set-fee`;
+`settings-init` takes the fee and treasury (default 100 bps; treasury from
+`TREASURY_ADDRESS`, else the wallet).
+
+## D8 — Devnet ports are configurable (2026-12-10)
+
+Yaci DevKit's default ports (node 3001, submit-api 8090, indexer 8080) can be
+taken on a shared machine. The indexer and admin ports follow
+`~/.yaci-cli/devkit.properties` (read by both yaci-devkit and
+`devnet/scripts/ports.mjs`). Node and submit-api ports are passed as
+`yaci-devkit up` flags through `YACI_DEVKIT_UP_ARGS`.
