@@ -3,12 +3,12 @@ import { existsSync } from "node:fs";
 import { config as loadDotenv } from "dotenv";
 import {
   type BuiltTx,
-  MeshWallet,
   type NetworkInput,
   output,
   scriptAddress,
   serializeAddressObj,
   TxBuilder,
+  type TxWallet,
   YaciProvider,
 } from "@meshsdk/core";
 import {
@@ -23,6 +23,7 @@ import { resolveNetwork, waitForTx, waitUntil } from "./node.js";
 import { grantHealth } from "./position-health.js";
 import { PositionContract } from "./position.js";
 import { chainTime } from "./settings.js";
+import { ensureHolderRegistered, newWallet, signAndSubmit } from "./testing/devnet.js";
 
 // End-to-end position tests on a local Yaci devnet. Each attack is built
 // against the real scripts; the build fails when the scripts reject it (Mesh
@@ -55,53 +56,11 @@ const t0 = Date.now();
 /** Step log, so a timeout in CI shows how far the run got. */
 const step = (msg: string) => console.log(`[positions +${Math.round((Date.now() - t0) / 1000)}s] ${msg}`);
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function signAndSubmit(built: BuiltTx): Promise<string> {
-  await built.sign();
-  await built.submit();
-  return built.txHash;
-}
-
-async function topup(provider: YaciProvider, address: string, ada: string): Promise<void> {
-  let lastErr: unknown;
-  for (let attempt = 0; attempt < 5; attempt++) {
-    try {
-      await provider.addressTopup(address, ada);
-      return;
-    } catch (err) {
-      lastErr = err;
-      await wait(3000);
-    }
-  }
-  throw lastErr;
-}
-
-async function newWallet(provider: YaciProvider): Promise<{ wallet: MeshWallet; address: string }> {
-  const brewed = MeshWallet.brew();
-  const words = Array.isArray(brewed) ? brewed : String(brewed).split(" ");
-  const wallet = new MeshWallet({
-    networkId: 0,
-    fetcher: provider,
-    submitter: provider,
-    key: { type: "mnemonic", words },
-  });
-  await wallet.init();
-  const address = await wallet.getChangeAddress();
-  await topup(provider, address, "10"); // collateral
-  await topup(provider, address, "5000");
-  for (let i = 0; (await provider.fetchAddressUTxOs(address)).length < 2; i++) {
-    if (i >= 120) throw new Error(`faucet funds for ${address} did not arrive`);
-    await wait(1000);
-  }
-  return { wallet, address };
-}
-
 (canRun ? describe : describe.skip)("Positions on a Yaci devnet", () => {
   const provider = new YaciProvider(indexerUrl, adminUrl);
   let network: NetworkInput;
-  let a: { wallet: MeshWallet; address: string; positions: PositionContract };
-  let b: { wallet: MeshWallet; address: string; positions: PositionContract };
+  let a: { wallet: TxWallet; address: string; positions: PositionContract };
+  let b: { wallet: TxWallet; address: string; positions: PositionContract };
   let name = "";
   let datum: VestingDatum;
 
@@ -109,9 +68,9 @@ async function newWallet(provider: YaciProvider): Promise<{ wallet: MeshWallet; 
     waitForTx(provider, await signAndSubmit(built), address);
 
   beforeAll(async () => {
-    const wa = await newWallet(provider);
+    const wa = await newWallet(provider, "5000");
     step("wallet A funded");
-    const wb = await newWallet(provider);
+    const wb = await newWallet(provider, "5000");
     step("wallet B funded");
     network = await resolveNetwork(
       {
@@ -125,9 +84,8 @@ async function newWallet(provider: YaciProvider): Promise<{ wallet: MeshWallet; 
     a = { ...wa, positions: new PositionContract({ provider, wallet: wa.wallet, network }) };
     b = { ...wb, positions: new PositionContract({ provider, wallet: wb.wallet, network }) };
 
-    // Deploy: register the global holder once.
-    await submit(await a.positions.registerHolder(), a.address);
-    step("holder registered");
+    // Deploy: register the global holder once (the market tests may have).
+    step(`holder ${await ensureHolderRegistered(a.positions, (built) => submit(built, a.address))}`);
 
     // Create one grant: mint the NFT, lock 100 ADA at the tagged address.
     const start = await chainTime(provider);
