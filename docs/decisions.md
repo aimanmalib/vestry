@@ -114,3 +114,39 @@ shares one policy id. `Mint { seed }` mints exactly one token named
 `Burn` allows only negative quantities. Aiken serialises the seed as
 `d8799f 5820 <tx id> <index> ff` (indefinite-length list); off-chain code
 must hash these exact bytes. The test `position_name_cbor_vector` pins them.
+
+## D11 — One global position holder; grants are tagged by address (2026-12-10)
+
+Supersedes: D6
+
+`position_holder(position_policy, vesting_hash)`
+(`on-chain/validators/position_holder.ak`, logic in
+`on-chain/lib/vestry/holder.ak`) is one script for the whole protocol, not one
+per position. Every grant is a Linear Vesting UTxO with
+`beneficiary = Script(<holder hash>)`, locked at
+`Address { payment: Script(<vesting hash>), stake: Inline(Script(<NFT name>)) }`.
+The stake credential is a tag: it is never registered and holds no stake.
+Linear Vesting keeps it, because every continuing output must sit at the spent
+input's full address.
+
+`withdraw` reads every input at the vesting script. Each needs an inline
+`VestingDatum`, and none may have the holder as `locker` (one withdraw-0
+authorizes every check on the credential, so a holder-locked grant could be
+cancelled). For each input whose `beneficiary` is the holder, the tag must be
+`Inline(Script(name))` and the transaction must spend a non-vesting input
+holding `(position_policy, name)`. At least one such input must exist. An NFT
+inside a vesting UTxO does not count, so a grant cannot authorize itself.
+
+`publish` is the library's `withdraw_zero.accept_registration`, unchanged:
+register only, no deregistration, no delegation.
+
+Why D6 is replaced:
+- One 2 ADA stake deposit is paid once at deploy, instead of one per position.
+- The library's withdraw-0 rule refuses deregistration; D6 needed a modified
+  copy to reclaim deposits. The global holder uses the rule as shipped.
+- The NFT ↔ grant binding is visible on-chain from the address alone, so the
+  market can check that a listed NFT is backed by a real grant.
+
+Consequences: a grant locked outside Vestry without the tag cannot be claimed
+through the holder. Off-chain lock builders must set the stake part; the
+library's `lockParts` does not take one.
