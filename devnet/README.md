@@ -69,3 +69,20 @@ or fund programmatically from off-chain via the admin API at `YACI_ADMIN_URL`
 that the devnet serves protocol parameters and that the on-chain blueprint (if
 built) loads. Grow it into real deploy/spend round-trips as your protocol takes
 shape — add a `package.json` and a richer test runner if you outgrow plain Node.
+
+## Port conflicts
+
+Yaci DevKit uses fixed local ports: node 3001, submit-api 8090, indexer 8080,
+admin API 10000, Ogmios 1337. If one is already taken on your machine:
+
+- Indexer / admin API: set `yaci.store.port` / `server.port` in
+  `~/.yaci-cli/devkit.properties` (yaci-devkit reads that file). `just test`
+  and `just dev` read the same file through `scripts/ports.mjs`, so `.env` and
+  the readiness probe follow it. `YACI_STORE_PORT` / `YACI_ADMIN_PORT` override
+  both.
+- Node / submit-api: pass flags to `yaci-devkit up` through
+  `YACI_DEVKIT_UP_ARGS`, e.g.
+
+```bash
+YACI_DEVKIT_UP_ARGS="--port 3101 --submit-api-port 8190" just test
+```

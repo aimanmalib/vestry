@@ -27,3 +27,9 @@ Thumbs.db
 # Yaci DevKit CLI writes these into the working directory
 logs/
 yaci-cli.history
+
+# Build artifacts written by the on-chain build (regenerate with `just build`)
+/blueprint/plutus.json
+/on-chain/plutus.json
+# Ephemeral devnet log written by `just test`
+.yaci-devnet.log

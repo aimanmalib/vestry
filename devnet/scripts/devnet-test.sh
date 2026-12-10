@@ -16,7 +16,12 @@
 # contract). Yaci DevKit supports Linux x64 and macOS arm64 (not Windows).
 set -eu
 
-API_URL="http://localhost:8080/api/v1/"
+# Ports: Yaci defaults, or the overrides in ~/.yaci-cli/devkit.properties.
+eval "$(node scripts/ports.mjs --sh)"
+API_URL="http://localhost:${STORE_PORT}/api/v1/"
+ADMIN_URL="http://localhost:${ADMIN_PORT}"
+# Extra `yaci-devkit up` flags, e.g. YACI_DEVKIT_UP_ARGS="--port 3101
+# --submit-api-port 8190" when the node or submit-api port is taken.
 LOG=".yaci-devnet.log"
 # Written by the npm `yaci-devkit` wrapper; a later `yaci-devkit` run kills the
 # PID it names.
@@ -114,10 +119,10 @@ echo "Starting ephemeral Yaci devnet (logs: $LOG) ..."
 # control does it elsewhere (macOS), but dash turns job control off when
 # there is no terminal, as in CI.
 if command -v setsid >/dev/null 2>&1; then
-  nohup setsid yaci-devkit up --enable-yaci-store >"$LOG" 2>&1 &
+  nohup setsid yaci-devkit up --enable-yaci-store ${YACI_DEVKIT_UP_ARGS:-} >"$LOG" 2>&1 &
 else
   set -m 2>/dev/null
-  nohup yaci-devkit up --enable-yaci-store >"$LOG" 2>&1 &
+  nohup yaci-devkit up --enable-yaci-store ${YACI_DEVKIT_UP_ARGS:-} >"$LOG" 2>&1 &
   set +m
 fi
 DEVNET_PID=$!
@@ -125,8 +130,8 @@ DEVNET_PID=$!
 echo "Waiting for the devnet node, indexer and faucet (up to 150s) ..."
 node -e "
 const url = '${API_URL}blocks/latest';
-const adminUrl = 'http://localhost:10000/local-cluster/api/admin/devnet/tip';
-const faucetUrl = 'http://localhost:10000/local-cluster/api/addresses/topup';
+const adminUrl = '${ADMIN_URL}/local-cluster/api/admin/devnet/tip';
+const faucetUrl = '${ADMIN_URL}/local-cluster/api/addresses/topup';
 // An enterprise address with an all-zero key hash. Nobody can spend from it,
 // so the probe's ADA never shows up in a test wallet.
 const probeAddress = 'addr_test1vqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd9tg5t';
@@ -190,7 +195,7 @@ INDEXER_URL="$API_URL" node integration.test.mjs
 for component in off-chain protocol; do
   if [ -f "../$component/Justfile" ]; then
     echo "Running $component integration tests against the devnet ..."
-    INDEXER_URL="$API_URL" YACI_ADMIN_URL="http://localhost:10000" \
+    INDEXER_URL="$API_URL" YACI_ADMIN_URL="$ADMIN_URL" \
       just -f "../$component/Justfile" test
   fi
 done
