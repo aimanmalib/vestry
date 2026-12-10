@@ -1,0 +1,111 @@
+# Build and test on every push to master, with a real Yaci devnet.
+#
+# CARDANO_INIT_REQUIRE_DEVNET=1 turns the devnet test's graceful skips into
+# failures, so a green run means the devnet came up and the off-chain
+# integration tests ran against it. The tests generate their own devnet keys:
+# this workflow uses no secrets, no provider keys and no public network.
+#
+# Toolchain setup follows cardano-init's devnet-smoke workflow (Apache-2.0):
+# https://github.com/input-output-hk/cardano-init/blob/main/.github/workflows/devnet-smoke.yml
+
+name: ci
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-test:
+    name: build + test (Yaci devnet)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The project was started at the hackathon kickoff. Every commit's
+      # author and committer dates must be on or after it.
+      - name: Check commit dates
+        env:
+          START: "2026-12-10T12:00:00Z"
+        run: |
+          start=$(date -u -d "$START" +%s)
+          bad=0
+          while read -r h a c; do
+            for d in "$a" "$c"; do
+              if [ "$d" -lt "$start" ]; then
+                echo "::error::commit $h has a date before $START"
+                bad=1
+              fi
+            done
+          done < <(git log --format='%h %at %ct')
+          git log --format='%aI %cI %h' | tail -n 3
+          exit "$bad"
+
+      - name: Install just
+        uses: extractions/setup-just@v4
+
+      # @contracts-library/meshjs needs Node 22+.
+      - name: Install Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      # yaci-cli and yaci-store are JVM services.
+      - name: Install JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Keep in lockstep with on-chain/aiken.toml.
+      - name: Install Aiken
+        uses: aiken-lang/setup-aiken@v1
+        with:
+          version: v1.1.24
+
+      - name: Install yaci-devkit
+        run: |
+          npm install -g @bloxbean/yaci-devkit@0.12.0
+          npm list -g @bloxbean/yaci-devkit
+
+      # Downloads only — never local clusters, generated config or PID files.
+      - name: Cache yaci-cli downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.yaci-cli/cardano-node
+            ~/.yaci-cli/components
+          key: yaci-downloads-v1-${{ runner.os }}-${{ runner.arch }}-0.12.0
+
+      - name: Build
+        run: just build
+
+      - name: Test (on-chain, off-chain, devnet integration)
+        env:
+          CARDANO_INIT_REQUIRE_DEVNET: "1"
+        run: just test
+
+      - name: Working tree is clean after the tests
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
+
+      - name: Keep devnet log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devnet-log
+          include-hidden-files: true
+          if-no-files-found: ignore
+          path: devnet/.yaci-devnet.log

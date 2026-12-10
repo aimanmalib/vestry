@@ -92,3 +92,15 @@ taken on a shared machine. The indexer and admin ports follow
 `~/.yaci-cli/devkit.properties` (read by both yaci-devkit and
 `devnet/scripts/ports.mjs`). Node and submit-api ports are passed as
 `yaci-devkit up` flags through `YACI_DEVKIT_UP_ARGS`.
+
+## D9 — CI on GitHub Actions runs the devnet tests (2026-12-10)
+
+`.github/workflows/ci.yml` runs `just build` and
+`CARDANO_INIT_REQUIRE_DEVNET=1 just test` on every push to `master`, so a
+green run means the Yaci devnet started and the integration tests ran. The
+toolchain setup (JDK 21, `setup-aiken` v1.1.24, `@bloxbean/yaci-devkit`,
+cache of `~/.yaci-cli/cardano-node` and `~/.yaci-cli/components`) follows
+cardano-init's `devnet-smoke.yml` (Apache-2.0). The workflow has no secrets:
+devnet keys are generated during the test. It also checks that every commit
+date is on or after 2026-12-10T12:00Z and that `just test` leaves the working
+tree clean.
