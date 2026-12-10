@@ -104,3 +104,13 @@ cardano-init's `devnet-smoke.yml` (Apache-2.0). The workflow has no secrets:
 devnet keys are generated during the test. It also checks that every commit
 date is on or after 2026-12-10T12:00Z and that `just test` leaves the working
 tree clean.
+
+## D10 — Position NFT policy: one token per spent seed (2026-12-10)
+
+`position_mint` (`on-chain/validators/position_mint.ak`, logic in
+`on-chain/lib/vestry/position.ak`) has no parameters, so every position
+shares one policy id. `Mint { seed }` mints exactly one token named
+`blake2b_224(cbor.serialise(seed))` and requires `seed` among the inputs.
+`Burn` allows only negative quantities. Aiken serialises the seed as
+`d8799f 5820 <tx id> <index> ff` (indefinite-length list); off-chain code
+must hash these exact bytes. The test `position_name_cbor_vector` pins them.
