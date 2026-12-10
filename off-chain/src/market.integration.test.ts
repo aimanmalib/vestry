@@ -45,6 +45,8 @@ const canRun = indexerUrl !== "" && hasBundledBlueprint();
 
 const SETUP_MS = 900_000;
 const STEP_MS = 300_000;
+/** Each Settings change waits out the proposal window (PROPOSE_TTL_MS) first. */
+const SETTINGS_STEP_MS = 900_000;
 const DAY = 86_400_000;
 const ADA = 1_000_000n;
 const GRANT = 100n * ADA;
@@ -189,7 +191,7 @@ async function paidTo(provider: YaciProvider, txHash: string, address: string): 
     const parts = (await buyer.market.buyParts(fresh)).filter((p) => (p as { label?: string }).label !== "treasury");
     await expect(builder.build(parts, { payer: buyer.wallet })).rejects.toThrow();
     step("i6 done");
-  }, STEP_MS);
+  }, SETTINGS_STEP_MS);
 
   it("i7: while paused, buy fails but cancel and claim work", async () => {
     const name = grants[2]!.name; // listed in i5, still unsold
@@ -201,7 +203,7 @@ async function paidTo(provider: YaciProvider, txHash: string, address: string): 
     await submit(await seller.positions.claim(name), seller.address);
     await setParams({ paused: false });
     step("i7 done");
-  }, STEP_MS);
+  }, SETTINGS_STEP_MS);
 
   it("i9: buying against no backing, short backing or a cancelled grant fails", async () => {
     const name = grants[3]!.name; // the listing from i6 (max fee 300)

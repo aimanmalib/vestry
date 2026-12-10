@@ -225,3 +225,28 @@ Reference scripts are not used yet; scripts are inlined. Preprod deployment
 Devnet tests (`position.integration.test.ts`) build each attack against the
 real scripts; Mesh evaluates every script before signing, so a rejected
 attack fails the build, as the ledger would.
+
+## D14 — Off-chain market: list claims first, buy refuses unhealthy positions (2026-12-11)
+
+`off-chain/src/market.ts` builds the three market transactions.
+
+- **List** spends the NFT and, if anything has vested, claims it in the same
+  transaction (`claimParts` plus the holder's withdraw-0). `min_backing` is
+  what the schedule still requires at the transaction's lower bound
+  (`requiredRemainder`). The buyer gets the grant as it stands; the seller
+  keeps what had already vested. A position with nothing left to vest is not
+  listed.
+- **Buy** always references the Settings UTxO and the backing grant. Off-chain
+  it refuses unless the position is `Healthy` and the referenced grant covers
+  `min_backing`; `force` exists for the attack tests only. Payouts that fall
+  below the ledger's minimum UTxO are raised to that minimum (the buyer pays
+  the difference); the validator accepts overpayment.
+- **Cancel** is a key-signed spend (`authorizationParts`), allowed while paused.
+- The fee shown and paid is `min(settings, listing max, 500 bps)`, rounded
+  down, the same formula as `vestry/market.effective_fee_bps`.
+- `MarketContract` takes `recoveryWarningMs`, so a frontend can choose how close
+  to `recovery_time` a position stops counting as `Healthy` (default 7 days).
+
+Devnet tests (`market.integration.test.ts`) cover I5, I6, I7 and I9. The two
+devnet test files run in parallel against one chain, so holder registration
+in tests tolerates the other file having registered first.
