@@ -62,5 +62,30 @@ create token lovelace: _install
 redeem txhash: _install
     npx tsx src/cli.ts redeem {{txhash}}
 
+# Register the global position holder's stake credential. Once per deployment;
+# the 2 ADA deposit stays with the credential (it is never unregistered).
+holder-register: _install
+    npx tsx src/cli.ts holder-register
+
+# Create a grant: mint a position NFT and lock <lovelace>, vesting linearly over
+# <duration> ms from now; the locker may recover the rest <recovery> ms after
+# the end (default 30 days). The NFT goes to [recipient] (default: your wallet).
+grant-create lovelace duration recovery="2592000000" recipient="": _install
+    npx tsx src/cli.ts grant-create {{lovelace}} {{duration}} {{recovery}} {{recipient}}
+
+# Claim what has vested on <position> (hex asset name or full unit). Your
+# wallet must hold the position NFT.
+grant-claim position: _install
+    npx tsx src/cli.ts grant-claim {{position}}
+
+# Burn the NFT of a fully claimed <position>.
+grant-close position: _install
+    npx tsx src/cli.ts grant-close {{position}}
+
+# Is <position> backed by a real, funded grant? Healthy | RecoverySoon |
+# Underfunded | Unbacked, with the reasons and what is claimable now.
+health position: _install
+    npx tsx src/cli.ts health {{position}}
+
 clean:
     @rm -rf node_modules dist

@@ -191,3 +191,37 @@ Not checked on-chain: time left before `recovery_time`. Off-chain code
 reports it before a buy.
 
 Property tests use `aiken-lang/fuzz` v3.0.0 (test-only dependency).
+
+## D13 — Off-chain positions and position health (2026-12-11)
+
+`off-chain/src/position.ts` builds the position transactions with the
+library's MeshJS parts:
+- `registerHolder`: one `registerWithdrawalScript(holder)` per deployment.
+- `createGrant`: one transaction mints the NFT (seed = a wallet UTxO it
+  spends), locks the grant at `Address { Script(vesting_hash),
+  Inline(Script(<NFT name>)) }` with `beneficiary = Script(holder_hash)`, and
+  sends the NFT to the recipient. `lockParts` takes no stake part, so the
+  output is built directly; `assertLockValue` still checks its value.
+- `claim`: `claimParts` with a `ScriptAuthorizer` for the holder, plus the
+  wallet input that holds the NFT (it returns as change).
+- `close`: burns the NFT. It is refused off-chain while a grant at the tag
+  address is not `Unbacked`; nothing on-chain stops an early burn.
+
+`off-chain/src/position-health.ts` is pure and shared with the frontend. It
+grades each UTxO offered as backing: `Unbacked` (wrong script, wrong tag,
+no or bad datum, beneficiary not the holder, locker is the holder, bad
+schedule), `Underfunded` (less than the schedule still requires),
+`RecoverySoon` (inside a warning window before `recovery_time`, default
+7 days, a parameter), else `Healthy`. Reasons are codes, not text.
+A position takes the status of its best grant: anyone can send a UTxO to a
+tag address, so one fake must not hide a real grant.
+
+The NFT name is computed with `blakejs` (pure JS, works in a browser);
+`position.test.ts` pins it to the on-chain vector in `position.test.ak`.
+
+Reference scripts are not used yet; scripts are inlined. Preprod deployment
+(reference scripts included) is separate work.
+
+Devnet tests (`position.integration.test.ts`) build each attack against the
+real scripts; Mesh evaluates every script before signing, so a rejected
+attack fails the build, as the ledger would.

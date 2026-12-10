@@ -12,8 +12,10 @@ import {
   waitForTx,
   waitUntil,
 } from "./node.js";
+import { PositionContract } from "./position.js";
 import {
   assertFeeBps,
+  chainTime,
   DEFAULT_MARKET_FEE_BPS,
   launchSettings,
   type Params,
@@ -33,6 +35,13 @@ import {
 //   npx tsx src/cli.ts set-fee <bps>           # propose + apply the market fee
 //   npx tsx src/cli.ts create <name> <lovelace>
 //   npx tsx src/cli.ts redeem <createTxHash>
+//   npx tsx src/cli.ts holder-register        # register the position holder (once)
+//   npx tsx src/cli.ts grant-create <lovelace> <durationMs> [recoveryDelayMs] [recipient]
+//   npx tsx src/cli.ts grant-claim <position> # claim what has vested
+//   npx tsx src/cli.ts grant-close <position> # burn the NFT of a claimed position
+//   npx tsx src/cli.ts health <position>      # is the position backed?
+//
+// <position> is the NFT's hex asset name, or its full unit (policy id + name).
 
 async function printStatus(): Promise<void> {
   if (!hasBundledBlueprint()) {
@@ -223,6 +232,100 @@ async function redeem(createTxHash: string): Promise<void> {
   console.log(`  tx: ${txHash}`);
 }
 
+/** Default time between a grant's end and its recovery time: 30 days. */
+const DEFAULT_RECOVERY_DELAY_MS = 30 * 24 * 60 * 60 * 1000;
+
+async function connectPositions() {
+  const env = requireEnv();
+  const { wallet, provider } = await createWalletFromEnv(env);
+  const network = await resolveNetwork(env, provider);
+  const positions = new PositionContract({ provider, wallet, network, networkId: env.networkId });
+  return { positions, wallet, provider };
+}
+
+/** Accept a bare asset name or a full unit for this deployment's policy. */
+function positionArg(positions: PositionContract, arg: string | undefined): string {
+  const value = (arg ?? "").toLowerCase();
+  const { policyId } = positions.scripts;
+  const name = value.startsWith(policyId) && value.length > policyId.length ? value.slice(policyId.length) : value;
+  if (!/^[0-9a-f]{56}$/.test(name)) throw new Error("usage: <position> = 28-byte hex asset name or full unit");
+  return name;
+}
+
+async function submitAndWait(
+  provider: Awaited<ReturnType<typeof createWalletFromEnv>>["provider"],
+  built: { sign(): Promise<unknown>; submit(): Promise<unknown>; txHash: string },
+  address: string,
+): Promise<string> {
+  await built.sign();
+  await built.submit();
+  await waitForTx(provider, built.txHash, address);
+  return built.txHash;
+}
+
+async function holderRegister(): Promise<void> {
+  const { positions, wallet, provider } = await connectPositions();
+  const address = await wallet.getChangeAddress();
+  const txHash = await submitAndWait(provider, await positions.registerHolder(), address);
+  console.log(`Position holder ${positions.scripts.holderHash} registered.`);
+  console.log(`  tx: ${txHash}`);
+}
+
+async function grantCreate(args: string[]): Promise<void> {
+  const usage = "usage: grant-create <lovelace> <durationMs> [recoveryDelayMs] [recipient]";
+  const lovelace = BigInt(args[0] ?? "0");
+  const duration = Number(args[1]);
+  const recoveryDelay = Number(args[2] ?? DEFAULT_RECOVERY_DELAY_MS);
+  if (lovelace <= 0n || !(duration > 0) || !(recoveryDelay > 0)) throw new Error(usage);
+
+  const { positions, wallet, provider } = await connectPositions();
+  const address = await wallet.getChangeAddress();
+  const start = await chainTime(provider);
+  const created = await positions.createGrant({
+    vesting: [{ policyId: "", assetName: "", total: lovelace }],
+    startTime: start,
+    endTime: start + duration,
+    recoveryTime: start + duration + recoveryDelay,
+    recipient: args[3],
+  });
+  const txHash = await submitAndWait(provider, created.built, address);
+  console.log(`Grant created; position ${created.name}`);
+  console.log(`  unit:    ${created.unit}`);
+  console.log(`  address: ${created.address}`);
+  console.log(`  tx:      ${txHash}`);
+}
+
+async function grantClaim(arg: string | undefined): Promise<void> {
+  const { positions, wallet, provider } = await connectPositions();
+  const name = positionArg(positions, arg);
+  const txHash = await submitAndWait(provider, await positions.claim(name), await wallet.getChangeAddress());
+  console.log(`Claimed from position ${name}.`);
+  console.log(`  tx: ${txHash}`);
+}
+
+async function grantClose(arg: string | undefined): Promise<void> {
+  const { positions, wallet, provider } = await connectPositions();
+  const name = positionArg(positions, arg);
+  const txHash = await submitAndWait(provider, await positions.close(name), await wallet.getChangeAddress());
+  console.log(`Position ${name} closed (NFT burned).`);
+  console.log(`  tx: ${txHash}`);
+}
+
+async function health(arg: string | undefined): Promise<void> {
+  const { positions } = await connectPositions();
+  const name = positionArg(positions, arg);
+  const report = await positions.health(name);
+  console.log(`Position ${name}: ${report.status}`);
+  if (report.reasons.length > 0) console.log(`  reasons: ${report.reasons.join(", ")}`);
+  for (const g of report.grants) {
+    const ref = `${g.utxo.input.txHash}#${g.utxo.input.outputIndex}`;
+    const extra = g.msToRecovery === null ? "" : `, recovery in ${Math.round(g.msToRecovery / 60_000)} min`;
+    const claimable = g.claimable.map((a) => `${a.total} ${a.policyId === "" ? "lovelace" : a.policyId + a.assetName}`);
+    console.log(`  ${ref}: ${g.status}${g.reasons.length ? ` (${g.reasons.join(", ")})` : ""}${extra}`);
+    if (claimable.length > 0) console.log(`    claimable now: ${claimable.join(", ")}`);
+  }
+}
+
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
 
@@ -267,10 +370,26 @@ async function main(): Promise<void> {
       }
       await redeem(args[0]!);
       break;
+    case "holder-register":
+      await holderRegister();
+      break;
+    case "grant-create":
+      await grantCreate(args);
+      break;
+    case "grant-claim":
+      await grantClaim(args[0]);
+      break;
+    case "grant-close":
+      await grantClose(args[0]);
+      break;
+    case "health":
+      await health(args[0]);
+      break;
     default:
       throw new Error(
         `Unknown command "${command}". ` +
-          "Use: status | settings-init | pause | unpause | set-fee | create | redeem",
+          "Use: status | settings-init | pause | unpause | set-fee | create | redeem | " +
+          "holder-register | grant-create | grant-claim | grant-close | health",
       );
   }
 }
