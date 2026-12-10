@@ -294,3 +294,22 @@ removed. Vestry's own validators replace it, as the template intends.
   `findSettingsUtxo`. `node.ts` exposes `createSettingsFromEnv` and
   `VestryEnv` (was `GiftCardEnv`).
 - The CLI `create` and `redeem` commands are gone.
+
+## D17 — Demo token: one policy per signing key; ADA may vest too (2026-12-11)
+
+The demo token `tVEST` is minted under a native script `sig(<payment key
+hash>)` of the wallet that signs (`off-chain/src/demo-token.ts`), not under
+one deployer-owned policy.
+
+- **Why:** anyone trying Vestry on a test network can mint demo tokens for
+  themselves (CLI `demo-mint`, later a frontend button) without asking the
+  deployer. Nobody can mint under another key's policy: the ledger requires
+  that key's signature (devnet test "another wallet cannot mint under that
+  policy").
+- The token has no value and lives on test networks only. Its policy id
+  differs per wallet; `demoTokenUnit(keyHash)` derives it.
+- Grants may vest ADA as well: a vesting bundle entry with policy id `""` is
+  lovelace (library convention). `grant-create` takes `<lovelace>`,
+  `<n>:tvest` or `<n>:<unit>`.
+- `spec/vestry.md` is the protocol specification. `spec.test.ts` checks that
+  every test its invariant table names exists.
