@@ -150,3 +150,44 @@ Why D6 is replaced:
 Consequences: a grant locked outside Vestry without the tag cannot be claimed
 through the holder. Off-chain lock builders must set the stake part; the
 library's `lockParts` does not take one.
+
+## D12 — Market checks that a listed NFT is backed by a live grant (2026-12-10)
+
+`market(settings_policy, settings_token_name, position_policy, holder_hash,
+vesting_hash)` (`on-chain/validators/market.ak`, logic in
+`on-chain/lib/vestry/market.ak`) is a fixed-price spend validator.
+
+The `Listing` datum has `seller_payout`, `seller_auth`, `position`,
+`price_lovelace`, `max_fee_bps` and `min_backing` (a list of
+`Backing { policy, name, quantity }`; lovelace is `"" / ""`).
+
+`Buy` passes only if:
+- the Settings reference input is present and `pause_protocol` is `False`;
+- `position.1st == position_policy` and the listed input holds that NFT;
+- the fee is `price * min(settings, max_fee_bps, 500) / 10000`, rounded down
+  and never below zero;
+- outputs to `seller_payout` with inline datum = the listing's
+  `OutputReference` sum to at least `price - fee`, and outputs to the
+  treasury with the same datum to at least `fee` (one sum of `price` when
+  both addresses are equal);
+- a reference input sits at
+  `Address { Script(vesting_hash), Inline(Script(<NFT name>)) }` with an
+  inline `VestingDatum`: `beneficiary == Script(holder_hash)`,
+  `locker != Script(holder_hash)`, `start_time < end_time < recovery_time`,
+  and at least every `min_backing` quantity (invariant I9).
+
+`Cancel` passes when `seller_auth` is satisfied through the library's
+`authorization.is_authorized`, paused or not.
+
+Additions over the original market design, with reasons:
+- `position_policy` is a parameter. Without it, a token with the same name
+  under another policy could be sold against a real grant.
+- `min_backing` and the backing reference input. Without them, a buyer
+  could pay for an NFT whose grant was already claimed, cancelled or never
+  existed.
+- A holder-locked grant is refused, because the holder refuses to claim it.
+
+Not checked on-chain: time left before `recovery_time`. Off-chain code
+reports it before a buy.
+
+Property tests use `aiken-lang/fuzz` v3.0.0 (test-only dependency).
