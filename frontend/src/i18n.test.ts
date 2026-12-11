@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { t } from "./i18n";
+import { ROUTES } from "./route";
 import en from "./i18n/en.json";
 
 const STATUSES = ["Healthy", "RecoverySoon", "Underfunded", "Unbacked"];
@@ -43,7 +44,9 @@ describe("UI text", () => {
 
   it("has every key built from a template in the source code", () => {
     const families: Record<string, string[]> = {
-      "nav.": ["market", "positions", "create", "security"],
+      "nav.": [...ROUTES],
+      "campaign.error.": ["format", "network"],
+      "campaign.status.": ["pending", "closed"],
       "tx.fail.": ["build", "sign", "submit"],
       "tx.kind.": ["declined", "collateral", "funds", "paused", "other"],
       "tx.step.": ["review", "sign", "chain"],

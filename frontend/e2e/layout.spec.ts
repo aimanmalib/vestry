@@ -1,5 +1,7 @@
-// layout: every page, light and dark, with a connected wallet: no sideways
+// layout: every page (the campaign report with a sample campaign file), light and dark, with a connected wallet: no sideways
 // scroll on the page or in the review dialog opened after scrolling.
+
+import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
 
@@ -10,16 +12,21 @@ test.skip(!INDEXER_URL, "needs a running devnet (INDEXER_URL)");
 const SHOTS = process.env.E2E_SHOTS ?? "";
 
 test("layout of every page and the review dialog", async ({ page }, info) => {
-  await connect(page, "/#/");
+  await connect(page, "/#/campaign");
+  // Open the sample campaign file once; the page keeps it for later visits.
+  await page.locator('input[type="file"]').setInputFiles(fileURLToPath(new URL("./fixtures/sample.campaign.json", import.meta.url)));
+  await expect(page.getByRole("heading", { name: "Contributor rewards (sample)" })).toBeVisible();
+  await expect(page.getByText("1 of 2", { exact: true })).toBeVisible();
   const shot = async (name: string) => {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-${name}.png`, fullPage: false });
   };
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    for (const route of ["", "positions", "create", "security"]) {
+    for (const route of ["", "positions", "create", "campaign", "security"]) {
       await page.evaluate((r) => (window.location.hash = `#/${r}`), route);
       await expect(page.locator("main h1, main h2").first()).toBeVisible();
       if (route === "") await expect(page.locator(".line").first()).toBeVisible();
+      if (route === "campaign") await expect(page.locator(".campaign-row").first()).toBeVisible();
       if (route === "security") await expect(page.getByText("Pending change")).toBeVisible();
       await noSideScroll(page);
       await shot(`${scheme}-${route || "market"}`);

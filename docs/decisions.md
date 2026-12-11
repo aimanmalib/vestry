@@ -380,6 +380,11 @@ validation logic is duplicated in the frontend.
   `experimental.getCollateral`) and explains how to set it when none is set.
 - Security page: I1–I9 in plain words, the assumptions from `spec/vestry.md`,
   and the live Settings (fee, pause flag, change delay, pending change).
+- Campaign report page: open the `<name>.campaign.json` file that
+  `campaign-create` saved (it stays in the browser's local storage; nothing is
+  uploaded) and the page reads every grant from the chain with the same
+  `campaignReport` the CLI uses (D15): allocated, vested, claimed, still
+  locked and listed, per grant and in total.
 - Browser tests (`just -f frontend/Justfile e2e`, Playwright: Chromium
   desktop, WebKit iPhone 13, Chromium at 320 px) run against a running devnet.
   The test wallet is a throwaway MeshWallet in the test process, exposed to

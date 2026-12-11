@@ -1,4 +1,4 @@
-// App shell: header, the four routes, footer. Wires config, the deployment
+// App shell: header, the routes, footer. Wires config, the deployment
 // record, the chain reader and the wallet's actions into the views.
 
 import { useCallback, useMemo, useState } from "react";
@@ -9,6 +9,7 @@ import { Logo } from "./components/Logo";
 import { TxProvider } from "./components/TxDialog";
 import { WalletButton } from "./components/WalletButton";
 import { config, type EnvInput } from "./config";
+import { CampaignView, type CampaignSources } from "./campaignView";
 import { CreateView } from "./createView";
 import { deploymentFiles, pickDeployment } from "./deployment";
 import { t, type MessageKey } from "./i18n";
@@ -83,6 +84,16 @@ export function App() {
     [provider],
   );
 
+  const campaignSources = useMemo<CampaignSources>(
+    () => ({
+      fetchAddressUTxOs: (address) => reader.fetchAddressUTxOs(address),
+      listed: async () =>
+        addrs ? (await readMarket(reader, addrs, config.networkId, config.recoveryWarningMs)).rows.map((r) => r.name) : [],
+      now: () => reader.now(),
+    }),
+    [reader, addrs],
+  );
+
   return (
     <TxProvider wallet={wallet} onLanded={onLanded} findTx={findTx}>
       <div className="app">
@@ -130,6 +141,7 @@ export function App() {
           {route === "create" && (
             <CreateView addrs={addrs} unavailable={unavailable} wallet={wallet} actions={actions} now={() => reader.now()} />
           )}
+          {route === "campaign" && <CampaignView sources={campaignSources} />}
           {route === "security" && <SecurityView settings={settings} applyDelay={applyDelay} />}
         </main>
 

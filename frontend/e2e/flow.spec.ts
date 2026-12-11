@@ -37,7 +37,7 @@ test("flow: mint, create, decline, claim, list, cancel, buy", async ({ page }, i
   await dialog.getByRole("button", { name: "Close", exact: true }).last().click();
 
   // My positions: the new position, claim what has unlocked.
-  await page.getByRole("link", { name: "My positions" }).click();
+  await page.getByRole("link", { name: "Positions", exact: true }).click();
   const row = page.locator(".line").first();
   await expect(row.getByRole("button", { name: "Claim" })).toBeVisible();
   await row.getByRole("button", { name: "Claim" }).click();
@@ -62,7 +62,7 @@ test("flow: mint, create, decline, claim, list, cancel, buy", async ({ page }, i
   await expect(dialog.getByText("Seller", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Market fee to treasury")).toBeVisible();
   hashes.buy = await signAndLand(page);
-  await page.getByRole("link", { name: "My positions" }).click();
+  await page.getByRole("link", { name: "Positions", exact: true }).click();
   await expect(page.locator(".line")).toHaveCount(2);
 
   // List the bought position again, so the market keeps as many listings.

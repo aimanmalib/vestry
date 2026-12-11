@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "name": "Contributor rewards (sample)",
+  "networkId": 0,
+  "policyId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "holderHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "vestingHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "locker": {
+    "type": "Key",
+    "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "asset": {
+    "policyId": "",
+    "assetName": ""
+  },
+  "startTime": 1796947200000,
+  "endTime": 1804723200000,
+  "recoveryTime": 1807315200000,
+  "grants": [
+    {
+      "recipient": "addr_test1qrkzy8cujd6dzjjr5232ajxt3sj0jarllfkrlmz9tcjmypf5cvl0efmwwrahqjmdv5tfhmllu6cjd8j8ey8kvaeukcxqxhwc24",
+      "amount": "250000000",
+      "position": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "txHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    {
+      "recipient": "addr_test1qrkzy8cujd6dzjjr5232ajxt3sj0jarllfkrlmz9tcjmypf5cvl0efmwwrahqjmdv5tfhmllu6cjd8j8ey8kvaeukcxqxhwc24",
+      "amount": "100000000"
+    }
+  ]
+}

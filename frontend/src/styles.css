@@ -1230,7 +1230,9 @@ select.input {
 @media (max-width: 720px) {
   .top-nav {
     flex-wrap: wrap;
-    gap: 0 calc(var(--u) * 2);
+    justify-content: space-between;
+    gap: 0 calc(var(--u) * 1.5);
+    font-size: 15px;
   }
 
   .line {
@@ -1239,5 +1241,108 @@ select.input {
       "main main"
       "actions actions"
       "reasons reasons";
+  }
+}
+
+/* ---- campaign report ---- */
+
+.campaign-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 1.5);
+  margin-top: calc(var(--u) * 3);
+}
+
+.file-button {
+  position: relative;
+  cursor: pointer;
+}
+
+.file-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+}
+
+.file-button:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.campaign-name {
+  margin-top: calc(var(--u) * 5);
+}
+
+.strip--campaign {
+  grid-template-columns: repeat(6, minmax(0, auto));
+}
+
+.badge--pending,
+.badge--closed {
+  border-color: var(--rule);
+  color: var(--muted);
+}
+
+.campaign-rows {
+  list-style: none;
+  margin: calc(var(--u) * 3) 0 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+}
+
+.campaign-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 3fr);
+  gap: calc(var(--u) * 1.5) calc(var(--u) * 3);
+  align-items: start;
+  padding-block: calc(var(--u) * 2.5);
+  border-bottom: 1px solid var(--rule);
+}
+
+.campaign-who,
+.campaign-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.campaign-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--u) * 2);
+  margin: 0;
+}
+
+.campaign-figures dt {
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+.campaign-figures dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 960px) {
+  .strip--campaign {
+    grid-template-columns: repeat(3, minmax(0, auto));
+  }
+  .campaign-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .campaign-figures {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .strip--campaign,
+  .campaign-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

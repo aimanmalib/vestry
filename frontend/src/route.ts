@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export const ROUTES = ["market", "positions", "create", "security"] as const;
+export const ROUTES = ["market", "positions", "create", "campaign", "security"] as const;
 export type Route = (typeof ROUTES)[number];
 
 export function routeOf(hash: string): Route {
