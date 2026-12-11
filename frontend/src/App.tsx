@@ -24,7 +24,7 @@ export function App() {
   const route = useRoute();
   const [wallet, setWallet] = useState<WalletSession | null>(null);
 
-  const { addrs, unavailable, reader, provider, applyDelay } = useMemo(() => {
+  const { addrs, unavailable, reader, provider, applyDelay, deployment } = useMemo(() => {
     const provider = createProvider(config, import.meta.env as EnvInput);
     const reader = createReader(config, provider);
     const deployment = pickDeployment(deploymentFiles, config.network);
@@ -33,12 +33,12 @@ export function App() {
         title: t("notDeployed.title", { network: config.network }),
         body: t("notDeployed.body", { network: config.network }),
       };
-      return { addrs: null, unavailable: u, reader, provider, applyDelay: null };
+      return { addrs: null, unavailable: u, reader, provider, applyDelay: null, deployment };
     }
     const applyDelay = deployment.settings.applyDelay;
     const addrs = protocolAddresses(deployment.settings, config.networkId, deployment.market?.buyerWindowMs);
-    if (!addrs) return { addrs: null, unavailable: { title: t("noBlueprint.title"), body: t("noBlueprint.body") }, reader, provider, applyDelay };
-    return { addrs, unavailable: null, reader, provider, applyDelay };
+    if (!addrs) return { addrs: null, unavailable: { title: t("noBlueprint.title"), body: t("noBlueprint.body") }, reader, provider, applyDelay, deployment };
+    return { addrs, unavailable: null, reader, provider, applyDelay, deployment };
   }, []);
 
   const actions = useMemo(
@@ -120,6 +120,7 @@ export function App() {
           {route === "market" && (
             <MarketView
               addrs={addrs}
+              deployment={deployment}
               unavailable={unavailable}
               market={market}
               settings={params}

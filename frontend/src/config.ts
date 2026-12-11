@@ -4,6 +4,8 @@
 
 export type Network = "preprod" | "preview" | "devnet";
 
+import type { ExampleListingConfig } from "./example";
+
 export type ProviderConfig =
   | { kind: "blockfrost"; url: string; label: string }
   | { kind: "yaci"; url: string; label: string }
@@ -32,6 +34,8 @@ export type AppConfig = {
   demoMintAmount: bigint;
   /** Give up waiting for a submitted transaction after this long (ms). */
   inclusionTimeoutMs: number;
+  /** The illustrative row shown while nothing is listed. */
+  exampleListing: ExampleListingConfig;
 };
 
 export type GrantPresets = {
@@ -81,6 +85,14 @@ export const APP_DEFAULTS = {
   },
   demoMintAmount: 1_000_000n,
   inclusionTimeoutMs: 180_000,
+  exampleListing: {
+    holdsLovelace: 1_000_000_000n,
+    priceLovelace: 820_000_000n,
+    startedAgoMs: 120 * DAY,
+    durationMs: 365 * DAY,
+    recoveryAfterEndMs: 30 * DAY,
+    maxFeeBps: 100,
+  },
 };
 
 const NETWORKS: Network[] = ["preprod", "preview", "devnet"];
@@ -136,5 +148,6 @@ const link = (c: AppConfig, path: string) => (c.explorerUrl ? `${c.explorerUrl}/
 export const txUrl = (c: AppConfig, hash: string) => link(c, `transaction/${hash}`);
 export const addressUrl = (c: AppConfig, address: string) => link(c, `address/${address}`);
 export const tokenUrl = (c: AppConfig, unit: string) => link(c, `token/${unit}`);
+export const policyUrl = (c: AppConfig, policyId: string) => link(c, `tokenPolicy/${policyId}`);
 
 export const config: AppConfig = resolveConfig(import.meta.env as EnvInput);

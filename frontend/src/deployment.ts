@@ -7,13 +7,21 @@
 //   { "network": "preprod",
 //     "settings": { "seedUtxo": { "txHash": "…", "outputIndex": 0 },
 //                   "authKeyHash": "…", "applyDelay": 600000 },
-//     "market": { "buyerWindowMs": 604800000 } }      // optional
+//     "market": { "buyerWindowMs": 604800000 },        // optional
+//     "txs": { "settings": "<64 hex>", … } }           // optional
 // `market.buyerWindowMs` is the market script's buyer window; when absent the
-// library default applies.
+// library default applies. `txs` names the transactions that set the
+// deployment up; the Market page links them. Entries that are not a 64-hex
+// hash are dropped.
 
 import type { SettingsDeployment } from "vestry-off-chain";
 
-export type Deployment = { network: string; settings: SettingsDeployment; market?: { buyerWindowMs: number } };
+export type Deployment = {
+  network: string;
+  settings: SettingsDeployment;
+  market?: { buyerWindowMs: number };
+  txs: { label: string; hash: string }[];
+};
 
 const HEX = (n: number) => new RegExp(`^[0-9a-f]{${n}}$`);
 
@@ -38,7 +46,15 @@ export function parseDeployment(raw: unknown): Deployment | null {
       applyDelay: s.applyDelay as number,
     },
     ...(m !== undefined ? { market: { buyerWindowMs: m.buyerWindowMs as number } } : {}),
+    txs: txsOf(r.txs),
   };
+}
+
+function txsOf(raw: unknown): { label: string; hash: string }[] {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return [];
+  return Object.entries(raw as Record<string, unknown>).flatMap(([label, hash]) =>
+    typeof hash === "string" && HEX(64).test(hash) ? [{ label, hash }] : [],
+  );
 }
 
 /** Pick the record for `network` from files keyed by path. */

@@ -255,5 +255,22 @@
   "how.sell.body": "List the NFT at a fixed price in ADA. One transaction pays the seller and the fee and hands the NFT to the buyer, who claims from then on.",
   "guarantee.title": "What the contracts guarantee",
   "guarantee.lede": "The validators check these rules on chain, and each one has tests that try to break it.",
-  "guarantee.spec": "Read all nine rules in the specification"
+  "guarantee.spec": "Read all nine rules in the specification",
+  "example.tag": "Example",
+  "example.title": "What a listing looks like",
+  "example.note": "An illustration, not a live listing. It can't be bought.",
+  "example.id": "example position",
+  "onchain.title": "On {network}",
+  "onchain.lede": "The deployment this page reads. Every address and transaction opens in the block explorer.",
+  "onchain.market": "Market script",
+  "onchain.policy": "Position NFT policy",
+  "onchain.settings": "Settings instance",
+  "onchain.txs": "Setup transactions",
+  "faq.title": "Questions",
+  "faq.recovery.q": "What happens after a grant's recovery time?",
+  "faq.recovery.a": "The locker can cancel the grant and take back everything still in it, vested or not. Claim before then. The market refuses a sale unless at least {days} days are left before recovery, and flags positions that are close to it.",
+  "faq.fee.q": "Who pays the market fee?",
+  "faq.fee.a": "It comes out of the price. The buyer pays the listed price; the seller receives the price minus the fee, and the treasury receives the fee. The rate is set in the on-chain Settings, and a sale never charges more than the cap the seller listed with, or 5%.",
+  "faq.existing.q": "Can an existing vesting grant become a position?",
+  "faq.existing.a": "No. A grant's beneficiary is fixed when it is locked. A position needs a new grant whose beneficiary is the Vestry holder script. Create makes that grant and mints its NFT in one transaction."
 }

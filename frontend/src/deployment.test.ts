@@ -10,7 +10,16 @@ const good = {
 
 describe("deployment records", () => {
   it("accepts the documented shape and drops extra fields", () => {
-    expect(parseDeployment(good)).toEqual({ network: "preprod", settings: good.settings });
+    expect(parseDeployment(good)).toEqual({ network: "preprod", settings: good.settings, txs: [] });
+  });
+
+  it("keeps the named setup transactions and drops entries that are not a hash", () => {
+    const txs = { settings: "ef".repeat(32), "grant-a": "01".repeat(32), short: "ab", num: 7 };
+    expect(parseDeployment({ ...good, txs })?.txs).toEqual([
+      { label: "settings", hash: "ef".repeat(32) },
+      { label: "grant-a", hash: "01".repeat(32) },
+    ]);
+    expect(parseDeployment({ ...good, txs: ["ef".repeat(32)] })?.txs).toEqual([]);
   });
 
   it("keeps the market's buyer window when present", () => {

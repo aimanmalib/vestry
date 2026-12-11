@@ -6,12 +6,14 @@ import type { Params } from "vestry-off-chain";
 import type { Actions } from "./actions";
 import { buyBlocked, buyFee, positionButtons } from "./buy";
 import type { MarketRow, PositionRow, ProtocolAddresses } from "./chain";
-import { Guarantees, HowItWorks } from "./components/Explainer";
+import { ExampleLine } from "./components/Example";
+import { Faq, Guarantees, HowItWorks, OnChain } from "./components/Explainer";
 import { ADA_TICKER, PositionLine } from "./components/PositionLine";
 import { LoadError, Notice, Reading } from "./components/States";
 import { useTx } from "./components/TxDialog";
 import { VestingField } from "./components/VestingField";
 import { config } from "./config";
+import type { Deployment } from "./deployment";
 import { ada, amount, bpsPercent, clock, date, short } from "./format";
 import { unlockLine, valueHeadline } from "./listingValue";
 import { parseAda } from "./grantForm";
@@ -48,6 +50,7 @@ function Strip({ settings }: { settings: Params | null | undefined }) {
 
 export function MarketView(props: {
   addrs: ProtocolAddresses | null;
+  deployment: Deployment | null;
   unavailable: Unavailable | null;
   market: Load<{ now: number; rows: MarketRow[] }>;
   settings: Params | null | undefined;
@@ -81,6 +84,8 @@ export function MarketView(props: {
 
       <HowItWorks />
       <Guarantees />
+      <OnChain addrs={props.addrs} deployment={props.deployment} />
+      <Faq />
     </>
   );
 }
@@ -99,13 +104,25 @@ function MarketBody(props: {
 }) {
   const tx = useTx();
   if (props.unavailable || !props.addrs) {
-    return <Notice title={props.unavailable?.title ?? ""} body={props.unavailable?.body ?? ""} />;
+    return (
+      <>
+        <Notice title={props.unavailable?.title ?? ""} body={props.unavailable?.body ?? ""} />
+        <ExampleLine now={Date.now()} />
+      </>
+    );
   }
   if (props.market.state === "error" && !props.hasData) {
     return <LoadError provider={config.provider.label} message={props.market.error} retry={props.retry} />;
   }
   if (!props.hasData) return <Reading />;
-  if (props.rows.length === 0) return <Notice title={t("market.empty.title")} body={t("market.empty.body")} />;
+  if (props.rows.length === 0) {
+    return (
+      <>
+        <Notice title={t("market.empty.title")} body={t("market.empty.body")} />
+        <ExampleLine now={Date.now()} />
+      </>
+    );
+  }
   const policyId = props.addrs.policyId;
   return (
     <ol className="lines">
