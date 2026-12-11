@@ -1,0 +1,32 @@
+# Route for the public host name to the vestry-web container. deploy/deploy.sh fills the @…@ values from
+# deploy/hos.env and copies the result into the proxy's dynamic configuration folder. One host name only.
+http:
+  routers:
+    vestry:
+      entryPoints: [https]
+      rule: Host(`@DOMAIN@`)
+      service: vestry-svc
+      middlewares: [vestry-compress]
+      tls:
+        certResolver: @CERT_RESOLVER@
+      priority: 100
+    vestry-http:
+      entryPoints: [http]
+      rule: Host(`@DOMAIN@`)
+      service: vestry-svc
+      middlewares: [vestry-https]
+      priority: 100
+  middlewares:
+    vestry-compress:
+      compress:
+        minResponseBodyBytes: 256
+        excludedContentTypes: [image/jpeg]
+    vestry-https:
+      redirectScheme:
+        scheme: https
+        permanent: true
+  services:
+    vestry-svc:
+      loadBalancer:
+        servers:
+          - url: http://vestry-web:8080

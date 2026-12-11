@@ -1,9 +1,14 @@
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 import react from "@vitejs/plugin-react";
+import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
+
+import { PREVIEW_MARKER, previewTags } from "./src/previewTags";
 
 // The short commit the bundle is built from, shown in the footer. CI and the
 // deploy script pass VITE_GIT_SHA; a local build asks git; outside a git
@@ -19,6 +24,10 @@ function buildSha(): string {
   }
 }
 
+function cardHash(): string {
+  return createHash("sha256").update(readFileSync(new URL("./public/og.jpg", import.meta.url))).digest("hex").slice(0, 10);
+}
+
 const require = createRequire(import.meta.url);
 
 // Files from the linked ../off-chain package get the polyfill shims injected
@@ -30,11 +39,15 @@ const shims = Object.fromEntries(
   ]),
 );
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // Relative asset paths: the build works from any host path (or a file).
   base: "./",
   plugins: [
     react(),
+    {
+      name: "vestry-preview-tags",
+      transformIndexHtml: (html: string) => html.replace(PREVIEW_MARKER, previewTags(loadEnv(mode, process.cwd(), "VITE_").VITE_SITE_URL, cardHash())),
+    },
     // MeshJS (cardano-js-sdk) expects Buffer and a few Node built-ins.
     nodePolyfills({ include: ["buffer", "crypto", "events", "stream", "util"], globals: { Buffer: true, process: true } }),
   ],
@@ -45,4 +58,4 @@ export default defineConfig({
   server: { fs: { allow: [".."] } },
   build: { target: "es2022", sourcemap: false, chunkSizeWarningLimit: 6000 },
   test: { environment: "node", include: ["src/**/*.test.ts"] },
-});
+}));

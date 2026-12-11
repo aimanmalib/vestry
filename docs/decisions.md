@@ -391,3 +391,24 @@ validation logic is duplicated in the frontend.
   the page as a CIP-30 wallet at test time only; `e2e/run.sh` fails if it
   appears in the build. They are not part of `just test`, which stays
   hermetic.
+
+## D20 — Hosted static build behind the host's proxy (2026-12-11)
+
+- The web app is served as static files by one nginx container
+  (`deploy/`): read-only root, 0.25 CPU, 128 MB, restart unless stopped,
+  no published port. A reverse proxy in front terminates TLS; the route is
+  one host name (`deploy/traefik.yaml.tmpl`).
+- `deploy/deploy.sh` builds from a clean `git archive` of HEAD on the host
+  (aiken blueprint → off-chain library → `vite build`) and copies only
+  `frontend/dist` and the nginx config into an image based on
+  `nginx:alpine-slim`. Building the site on the host avoids an image with
+  Node and aiken; the image holds no build tools.
+- The hosted build embeds no provider key: it reads preprod through public
+  Koios. The footer shows the commit it was built from.
+- Host values (network, domain, proxy container, certificate resolver) live
+  in `deploy/hos.env`, which git ignores; `deploy/hos.env.example` lists them.
+  `--rollback` runs the previous image, kept by a stopped holder container.
+- Link previews: `VITE_SITE_URL` makes the build add a canonical link and an
+  absolute `og:image` (`frontend/public/og.jpg`, a capture of the app,
+  linked with `?v=<content hash>`). Without it the tags are left out.
+  `robots.txt` allows all crawlers.

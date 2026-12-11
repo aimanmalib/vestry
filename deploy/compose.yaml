@@ -1,0 +1,21 @@
+# Vestry web app: one static nginx container on the host's shared proxy network. No published port.
+# Run through deploy/deploy.sh, which sources deploy/hos.env (host values, not tracked) first.
+# The service and container name carry the project prefix: on a shared network a compose service name is a global alias.
+name: vestry
+services:
+  vestry-web:
+    image: vestry-web:${VESTRY_TAG:-latest}
+    container_name: vestry-web
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run, /tmp]
+    cpus: 0.25
+    mem_limit: 128m
+    labels:
+      entri: 2026-build-defi-on-cardano
+    networks: [proxy]
+
+networks:
+  proxy:
+    name: ${VESTRY_NETWORK:?set VESTRY_NETWORK in deploy/hos.env}
+    external: true

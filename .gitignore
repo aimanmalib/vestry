@@ -37,3 +37,7 @@ yaci-cli.history
 off-chain/*.campaign.json
 # Local devnet demo deployment (off-chain/scripts/devnet-demo.ts)
 /deployments/devnet.json
+# Host values and deploy state for deploy/deploy.sh
+/deploy/hos.env
+/deploy/CURRENT_TAG
+/deploy/PREVIOUS_TAG
