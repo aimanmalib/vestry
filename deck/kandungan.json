@@ -31,8 +31,11 @@
    "lead": "Locked tokens are money you cannot use.",
    "poin": [
     "Someone with twelve months of vesting left has two choices today: wait, or sell the promise off-chain to a buyer they have to trust.",
-    "Elsewhere, locked allocations already trade through brokers and OTC desks. Schedules of 12 months or less sell at a median discount of about 40%.",
-    "Source: The Block, 5 April 2026, quoting OFFX. Quotes and links in docs/pitch-sources.md."
+    "Elsewhere, locked allocations already trade through brokers and OTC desks. Schedules of 12 months or less sell at a median discount of about 40%."
+   ],
+   "kaki": [
+    "Source: The Block, 5 April 2026, quoting OFFX.",
+    "https://www.theblock.co/newsletters/the-funding/2026-04-05-crypto-tokens-discounts-secondary-markets-396371"
    ]
   },
   {
@@ -79,6 +82,10 @@
     "The same audit lists a secondary market for positions originated on Cardano as not currently possible (§2.28).",
     "The hackathon brief names vested reward campaigns as the first gap to build for.",
     "ContractsLibrary gives Cardano one standard vesting contract. A position layer on top of it serves every app that locks grants with it."
+   ],
+   "kaki": [
+    "Sources: AlphaGrowth Cardano DeFi audit, September 2026, linked from https://developers.cardano.org/docs/developers/onboarding/what-to-build/overview/",
+    "Hackathon kick-off: https://alwaystrue.io/hackathon/kickoff"
    ]
   },
   {

@@ -19,8 +19,16 @@
   ]
  },
  {
-  "text": "Vestry · Cardano DevX Hackathon 2026\nThe problem\n\nLocked tokens are money you cannot use.\n\nSomeone with twelve months of vesting left has two choices today: wait, or sell the promise off-chain to a buyer they have to trust.\nElsewhere, locked allocations already trade through brokers and OTC desks. Schedules of 12 months or less sell at a median discount of about 40%.\nSource: The Block, 5 April 2026, quoting OFFX. Quotes and links in docs/pitch-sources.md.",
-  "links": []
+  "text": "Vestry · Cardano DevX Hackathon 2026\nThe problem\n\nLocked tokens are money you cannot use.\n\nSomeone with twelve months of vesting left has two choices today: wait, or sell the promise off-chain to a buyer they have to trust.\nElsewhere, locked allocations already trade through brokers and OTC desks. Schedules of 12 months or less sell at a median discount of about 40%.\n\nSource: The Block, 5 April 2026, quoting OFFX.\n\nhttps://www.theblock.co/newsletters/the-funding/2026-04-05-crypto-tokens-discounts-secondary-markets-396371",
+  "links": [
+   {
+    "href": "https://www.theblock.co/newsletters/the-funding/2026-04-05-crypto-tokens-discounts-secondary-markets-396371",
+    "x": 128,
+    "y": 930.40625,
+    "w": 1259,
+    "h": 31
+   }
+  ]
  },
  {
   "text": "Vestry · Cardano DevX Hackathon 2026\nThe product\n\nThe right to claim is an NFT.\n\nCreate: a grant is locked in the ContractsLibrary Linear Vesting contract, with a Vestry position as its beneficiary.\nClaim: whoever holds the NFT claims what has unlocked.\nSell: the holder lists it at a fixed price. One transaction pays the seller and moves the NFT.\nThe schedule never changes. The vesting contract is used as shipped.\nThe market in the web app",
@@ -35,8 +43,23 @@
   "links": []
  },
  {
-  "text": "Vestry · Cardano DevX Hackathon 2026\nWhy now\n\nCardano has no production market for locked positions.\n\nAlphaGrowth's audit scores Cardano DeFi 51.3 out of 100, and incentive and points infrastructure 28.8.\nThe same audit lists a secondary market for positions originated on Cardano as not currently possible (§2.28).\nThe hackathon brief names vested reward campaigns as the first gap to build for.\nContractsLibrary gives Cardano one standard vesting contract. A position layer on top of it serves every app that locks grants with it.",
-  "links": []
+  "text": "Vestry · Cardano DevX Hackathon 2026\nWhy now\n\nCardano has no production market for locked positions.\n\nAlphaGrowth's audit scores Cardano DeFi 51.3 out of 100, and incentive and points infrastructure 28.8.\nThe same audit lists a secondary market for positions originated on Cardano as not currently possible (§2.28).\nThe hackathon brief names vested reward campaigns as the first gap to build for.\nContractsLibrary gives Cardano one standard vesting contract. A position layer on top of it serves every app that locks grants with it.\n\nSources: AlphaGrowth Cardano DeFi audit, September 2026, linked from https://developers.cardano.org/docs/developers/onboarding/what-to-build/overview/\n\nHackathon kick-off: https://alwaystrue.io/hackathon/kickoff",
+  "links": [
+   {
+    "href": "https://developers.cardano.org/docs/developers/onboarding/what-to-build/overview/",
+    "x": 128,
+    "y": 857.21875,
+    "w": 1498,
+    "h": 64.59375
+   },
+   {
+    "href": "https://alwaystrue.io/hackathon/kickoff",
+    "x": 347,
+    "y": 930.40625,
+    "w": 424,
+    "h": 31
+   }
+  ]
  },
  {
   "text": "Vestry · Cardano DevX Hackathon 2026\nWhat runs today\n\nThree validators, a web app and a specification with nine invariants.\n\n97\nAiken tests\n72\noff-chain unit tests\n16\noff-chain tests on a Yaci devnet\n66\nweb app tests\n\nCreate, claim, list, cancel and buy run from the browser in an end-to-end test on a local devnet. CI runs every unit and devnet suite on every push. Deploying to preprod.",
