@@ -94,10 +94,10 @@ On a fresh clone, `just frontend` alone is enough. It compiles the validators in
 
 With no keys the web app reads preprod through public Koios. To use Demeter or Blockfrost, copy `frontend/.env.example` to `frontend/.env.local` and set a key. The command-line tools in `off-chain/` read their wallet and provider key from `off-chain/.env` (see `off-chain/.env.example`).
 
-The Settings instance is driven from `off-chain/`:
+The Settings instance is driven from `off-chain/`. Every change is proposed first and applied after the instance's apply delay, so `pause`, `unpause` and `set-fee` wait for it:
 
 ```bash
-just -f off-chain/Justfile settings-init   # launch Settings (unpaused)
+just -f off-chain/Justfile settings-init   # launch Settings (unpaused, 10-minute apply delay)
 just -f off-chain/Justfile pause           # buying now fails; cancel and claim still work
 just -f off-chain/Justfile unpause
 just -f off-chain/Justfile set-fee 100     # market fee in basis points, capped at 500
@@ -110,7 +110,7 @@ just -f off-chain/Justfile set-fee 100     # market fee in basis points, capped 
 | Suite | Tests |
 | --- | --- |
 | Aiken, `on-chain/` | 97 (94 unit, 3 property) |
-| Off-chain unit, `off-chain/` | 68 |
+| Off-chain unit, `off-chain/` | 72 |
 | Off-chain on a Yaci devnet | 16 |
 | Web app, `frontend/` | 66 |
 
@@ -133,6 +133,8 @@ The specification states the invariants and maps each one to named tests.
 | I7 | The pause flag blocks buying only. Cancel and claim keep working. |
 | I8 | A listing without the NFT cannot be bought. |
 | I9 | A successful buy gives the buyer an NFT backed by a live grant that holds at least `min_backing` and leaves the buyer at least 7 days (the buyer window) before the locker can recover it. |
+
+[`SECURITY.md`](SECURITY.md) lists the threat model, what the Settings admin can and cannot do, and how to report a problem.
 
 ## Known limits
 

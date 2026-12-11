@@ -33,8 +33,8 @@ import { PositionContract } from "./position.js";
 import {
   assertFeeBps,
   chainTime,
-  DEFAULT_MARKET_FEE_BPS,
   launchSettings,
+  parseSettingsInitArgs,
   type Params,
   sameParams,
   settingsRefFor,
@@ -494,14 +494,9 @@ async function main(): Promise<void> {
       await printStatus();
       break;
     case "settings-init": {
-      const usage = "usage: settings-init [applyDelayMs] [marketFeeBps] [treasuryAddress]";
-      const delay = Number(args[0] ?? "0");
-      if (!Number.isSafeInteger(delay) || delay < 0) throw new Error(usage);
-      const fee = Number(args[1] ?? DEFAULT_MARKET_FEE_BPS);
-      assertFeeBps(fee);
       // Treasury: the argument, else TREASURY_ADDRESS, else the wallet itself.
-      const treasury = args[2] ?? (process.env.TREASURY_ADDRESS?.trim() || undefined);
-      await settingsInit(delay, fee, treasury);
+      const init = parseSettingsInitArgs(args, process.env.TREASURY_ADDRESS);
+      await settingsInit(init.applyDelay, init.marketFeeBps, init.treasury);
       break;
     }
     case "pause":

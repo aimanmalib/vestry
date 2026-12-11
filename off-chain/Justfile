@@ -32,11 +32,11 @@ dev: _install
 
 # Launch the Settings instance (pause_protocol = false), owned by your wallet's
 # key, and save it to settings.json. Validators are bound to it. <delay> is the
-# minimum ms between proposing a change and applying it; <fee> the market fee
-# in basis points; <treasury> the address that receives fees (default:
-# TREASURY_ADDRESS, else your wallet).
-settings-init delay="0" fee="100" treasury="": _install
-    npx tsx src/cli.ts settings-init {{delay}} {{fee}} {{treasury}}
+# minimum ms between proposing a change and applying it (default 600000, 10
+# minutes); <fee> the market fee in basis points (default 100); <treasury> the
+# address that receives fees (default: TREASURY_ADDRESS, else your wallet).
+settings-init delay="" fee="" treasury="": _install
+    npx tsx src/cli.ts settings-init '{{delay}}' '{{fee}}' '{{treasury}}'
 
 # Pause the protocol: propose pause_protocol = true, then apply it.
 pause: _install

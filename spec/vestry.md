@@ -118,7 +118,9 @@ off-chain Buy builder sets the upper bound to chain time + `BUY_TTL_MS`
 - **Settings** (`settings_typed`). Vestry's value is
   `ProtocolSettings { params: Params { pause_protocol, market_fee_bps,
   treasury } }`. Changes are proposed, then applied after the instance's apply
-  delay.
+  delay. `settings-init` launches with a 10-minute delay unless told otherwise
+  (`DEFAULT_APPLY_DELAY_MS`), so a pause or fee change sits on-chain as
+  pending before it takes effect.
 
 ## State machine of a position
 

@@ -6,6 +6,9 @@ import {
   addressData,
   assertFeeBps,
   decodeSettings,
+  DEFAULT_APPLY_DELAY_MS,
+  DEFAULT_MARKET_FEE_BPS,
+  parseSettingsInitArgs,
   type Params,
   paramsData,
   protocolSettingsData,
@@ -122,5 +125,36 @@ describe("ProtocolSettings off-chain", () => {
       "Mesh",
     );
     expect(() => decodeSettings(cbor, 0)).toThrow(/not a ProtocolSettings record/);
+  });
+});
+
+describe("settings-init arguments", () => {
+  it("launches with a non-zero apply delay when none is given", () => {
+    const init = parseSettingsInitArgs([]);
+    expect(init.applyDelay).toBe(DEFAULT_APPLY_DELAY_MS);
+    expect(init.applyDelay).toBeGreaterThan(0);
+    expect(init.marketFeeBps).toBe(DEFAULT_MARKET_FEE_BPS);
+    expect(init.treasury).toBeUndefined();
+  });
+
+  it("treats empty arguments (just recipe defaults) as not given", () => {
+    const init = parseSettingsInitArgs(["", "", ""], "addr_test1env");
+    expect(init.applyDelay).toBe(DEFAULT_APPLY_DELAY_MS);
+    expect(init.marketFeeBps).toBe(DEFAULT_MARKET_FEE_BPS);
+    expect(init.treasury).toBe("addr_test1env");
+  });
+
+  it("takes explicit values, including a zero delay", () => {
+    expect(parseSettingsInitArgs(["0", "250", "addr_test1arg"], "addr_test1env")).toEqual({
+      applyDelay: 0,
+      marketFeeBps: 250,
+      treasury: "addr_test1arg",
+    });
+  });
+
+  it("rejects a negative or fractional delay and an out-of-range fee", () => {
+    expect(() => parseSettingsInitArgs(["-1"])).toThrow(/usage/);
+    expect(() => parseSettingsInitArgs(["1.5"])).toThrow(/usage/);
+    expect(() => parseSettingsInitArgs(["10", "10001"])).toThrow(/basis points/);
   });
 });

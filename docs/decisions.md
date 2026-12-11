@@ -439,3 +439,18 @@ validation logic is duplicated in the frontend.
   `i9_rejects_unbounded_validity`, `i9_accepts_at_buyer_window_boundary`,
   `prop_i9_buyer_window_holds`; a devnet case buys, forced, against a grant
   whose recovery is 30 s after its end and is rejected.
+
+## D22 — Settings launch with a non-zero apply delay; SECURITY.md (2026-12-11)
+
+- Before: `settings-init` launched Settings with `applyDelay = 0`, so the
+  admin could pause Buy or change the fee and treasury in the same minute.
+- Now the default is `DEFAULT_APPLY_DELAY_MS` (10 minutes) in
+  `off-chain/src/settings.ts`, the one place the value lives. `launchSettings`
+  and `settings-init` use it when no delay is given; an explicit `0` is still
+  accepted (the devnet integration tests use it). Every change is visible
+  on-chain as pending for at least that long.
+- `parseSettingsInitArgs` reads the command's arguments; an empty argument,
+  as the `just` recipe passes by default, means "use the default".
+- `SECURITY.md` states the threat model, the known limits, what the Settings
+  admin can and cannot do, and how to report a problem.
+- Tests: `settings-init arguments` in `off-chain/src/settings.test.ts`.

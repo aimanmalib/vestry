@@ -63,6 +63,46 @@ export const SETTINGS_LOCK_LOVELACE = 3_000_000n;
 export const DEFAULT_MARKET_FEE_BPS = 100;
 
 /**
+ * Minimum time between proposing a Settings change and applying it, for a new
+ * instance unless told otherwise (10 minutes). A pause, a fee change or a new
+ * treasury is visible on-chain as pending for at least this long before it
+ * takes effect. Fixed at launch: the Settings script is parameterised by it.
+ */
+export const DEFAULT_APPLY_DELAY_MS = 10 * 60 * 1000;
+
+export type SettingsInitArgs = {
+  applyDelay: number;
+  marketFeeBps: number;
+  /** Undefined: the launching wallet's own address. */
+  treasury: string | undefined;
+};
+
+const SETTINGS_INIT_USAGE = "usage: settings-init [applyDelayMs] [marketFeeBps] [treasuryAddress]";
+
+/**
+ * Read `settings-init [applyDelayMs] [marketFeeBps] [treasuryAddress]`. A
+ * missing or empty argument takes its default: `DEFAULT_APPLY_DELAY_MS`,
+ * `DEFAULT_MARKET_FEE_BPS`, then `envTreasury` (TREASURY_ADDRESS), else the wallet.
+ */
+export function parseSettingsInitArgs(
+  args: readonly string[],
+  envTreasury?: string,
+): SettingsInitArgs {
+  const given = (i: number) => {
+    const v = args[i]?.trim();
+    return v === undefined || v === "" ? undefined : v;
+  };
+  const delayArg = given(0);
+  const applyDelay = delayArg === undefined ? DEFAULT_APPLY_DELAY_MS : Number(delayArg);
+  if (!Number.isSafeInteger(applyDelay) || applyDelay < 0) throw new Error(SETTINGS_INIT_USAGE);
+  const feeArg = given(1);
+  const marketFeeBps = feeArg === undefined ? DEFAULT_MARKET_FEE_BPS : Number(feeArg);
+  assertFeeBps(marketFeeBps);
+  const treasury = given(2) ?? (envTreasury?.trim() || undefined);
+  return { applyDelay, marketFeeBps, treasury };
+}
+
+/**
  * The chain's "now": the latest block's time (POSIX ms). Validity ranges built
  * from it never start ahead of the slot the node checks them against, as the
  * local clock can while the next block is pending.
@@ -300,8 +340,9 @@ export type SettingsInput = {
 /**
  * Build the transaction that launches a new Settings instance owned by the
  * wallet's key: it spends a wallet UTxO as the one-shot seed, mints the settings
- * NFT and locks it with `params`. Defaults: not paused, fee
- * `DEFAULT_MARKET_FEE_BPS`, treasury = the wallet's change address. Returns the built, UNSIGNED
+ * NFT and locks it with `params`. Defaults: apply delay
+ * `DEFAULT_APPLY_DELAY_MS`, not paused, fee `DEFAULT_MARKET_FEE_BPS`,
+ * treasury = the wallet's change address. Returns the built, UNSIGNED
  * transaction (`await built.sign()` then `await built.submit()`) and the
  * deployment to persist once it is submitted.
  */
@@ -321,7 +362,7 @@ export async function launchSettings(
   const deployment: SettingsDeployment = {
     seedUtxo: { txHash: seed.txHash, outputIndex: seed.outputIndex },
     authKeyHash,
-    applyDelay: input.applyDelay ?? 0,
+    applyDelay: input.applyDelay ?? DEFAULT_APPLY_DELAY_MS,
   };
 
   const params: Params = {

@@ -18,7 +18,7 @@ import { buildDemoMint } from "../src/demo-token.js";
 import { MarketContract } from "../src/market.js";
 import { resolveNetwork, waitForTx } from "../src/node.js";
 import { PositionContract } from "../src/position.js";
-import { chainTime, launchSettings, settingsRefFor } from "../src/settings.js";
+import { chainTime, DEFAULT_APPLY_DELAY_MS, launchSettings, settingsRefFor } from "../src/settings.js";
 import { ensureHolderRegistered, newWallet, signAndSubmit } from "../src/testing/devnet.js";
 
 for (const path of ["../.env", ".env.local"]) {
@@ -59,7 +59,7 @@ async function main() {
     provider,
     wallet: seller.wallet,
     network,
-    applyDelay: 10 * MIN,
+    applyDelay: DEFAULT_APPLY_DELAY_MS,
     params: { marketFeeBps: 100, treasury },
   });
   txs.settings = await submit(launch.built, seller.address);
