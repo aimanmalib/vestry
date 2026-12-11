@@ -2,6 +2,7 @@ import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 
 import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
@@ -31,11 +32,14 @@ function cardHash(): string {
 const require = createRequire(import.meta.url);
 
 // Files from the linked ../off-chain package get the polyfill shims injected
-// too; point those imports at this package's copy.
-const shims = Object.fromEntries(
+// too; point those imports at this package's copy. Use the ES module build
+// (dist/index.js): require.resolve finds dist/index.cjs, which the dev server
+// pre-bundles with the Buffer shim injected into itself, and the app then
+// stops at "Cannot access ... before initialization".
+export const shims: Record<string, string> = Object.fromEntries(
   ["buffer", "global", "process"].map((s) => [
     `vite-plugin-node-polyfills/shims/${s}`,
-    require.resolve(`vite-plugin-node-polyfills/shims/${s}`),
+    join(dirname(require.resolve(`vite-plugin-node-polyfills/shims/${s}`)), "index.js"),
   ]),
 );
 
