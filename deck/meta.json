@@ -1,0 +1,49 @@
+[
+ {
+  "text": "Vestry · Cardano DevX Hackathon 2026\nVestry\n\nSell a vesting position without changing the vesting schedule.\n\nAiman Malib, Malaysia. Solo.\n\nhttps://github.com/aimanmalib/vestry\n\nhttps://vestry.sasateguh.com\n\nCardano DevX Hackathon 2026, Build DeFi on Cardano",
+  "links": [
+   {
+    "href": "https://github.com/aimanmalib/vestry",
+    "x": 128,
+    "y": 851.21875,
+    "w": 405,
+    "h": 31
+   },
+   {
+    "href": "https://vestry.sasateguh.com/",
+    "x": 128,
+    "y": 890.8125,
+    "w": 311,
+    "h": 31
+   }
+  ]
+ },
+ {
+  "text": "Vestry · Cardano DevX Hackathon 2026\nThe problem\n\nLocked tokens are money you cannot use.\n\nSomeone with twelve months of vesting left has two choices today: wait, or sell the promise off-chain to a buyer they have to trust.\nElsewhere, locked allocations already trade through brokers and OTC desks. Schedules of 12 months or less sell at a median discount of about 40%.\nSource: The Block, 5 April 2026, quoting OFFX. Quotes and links in docs/pitch-sources.md.",
+  "links": []
+ },
+ {
+  "text": "Vestry · Cardano DevX Hackathon 2026\nThe product\n\nThe right to claim is an NFT.\n\nCreate: a grant is locked in the ContractsLibrary Linear Vesting contract, with a Vestry position as its beneficiary.\nClaim: whoever holds the NFT claims what has unlocked.\nSell: the holder lists it at a fixed price. One transaction pays the seller and moves the NFT.\nThe schedule never changes. The vesting contract is used as shipped.\nThe market in the web app",
+  "links": []
+ },
+ {
+  "text": "Vestry · Cardano DevX Hackathon 2026\nWho pays\n\nSellers pay the fee. Buyers get a lower price. Projects pay nothing.\n\nSellers: team members, contributors and reward recipients who hold a grant and want money now. The fee comes out of the sale price.\nBuyers: wallets that accept waiting in exchange for a discount.\nProjects: they run a reward campaign from a CSV at no charge. Recipients get a way out, and the token still unlocks on the schedule the project set.\nToday the alternative is a private deal where one side sends first. Vestry settles the sale in one transaction.",
+  "links": []
+ },
+ {
+  "text": "Vestry · Cardano DevX Hackathon 2026\nHow it earns\n\nA fee on every sale, paid to the treasury in the same transaction.\n\nThe validator refuses a buy without the fee. Default fee 1%; each listing fixes its own maximum; the contract caps it at 5%.\nAt 1%: 100,000 ADA sold in a month pays 1,000 ADA. 1,000,000 pays 10,000. 10,000,000 pays 100,000. Arithmetic, not a forecast.\nRunning costs: a static web app and a chain data provider. No keeper, no batcher, no server. Today neither adds a monthly bill.\nBreak-even volume = monthly cost ÷ 1%. Every 1 USD of monthly cost needs 100 USD of sales. An outside audit before mainnet is a one-off cost on top.",
+  "links": []
+ },
+ {
+  "text": "Vestry · Cardano DevX Hackathon 2026\nWhy now\n\nCardano has no production market for locked positions.\n\nAlphaGrowth's audit scores Cardano DeFi 51.3 out of 100, and incentive and points infrastructure 28.8.\nThe same audit lists a secondary market for positions originated on Cardano as not currently possible (§2.28).\nThe hackathon brief names vested reward campaigns as the first gap to build for.\nContractsLibrary gives Cardano one standard vesting contract. A position layer on top of it serves every app that locks grants with it.",
+  "links": []
+ },
+ {
+  "text": "Vestry · Cardano DevX Hackathon 2026\nWhat runs today\n\nThree validators, a web app and a specification with nine invariants.\n\n97\nAiken tests\n72\noff-chain unit tests\n16\noff-chain tests on a Yaci devnet\n66\nweb app tests\n\nCreate, claim, list, cancel and buy run from the browser in an end-to-end test on a local devnet. CI runs every unit and devnet suite on every push. Deploying to preprod.",
+  "links": []
+ },
+ {
+  "text": "Vestry · Cardano DevX Hackathon 2026\nNext\n\nFrom preprod to real funds.\n\nAn outside audit of the three validators before real funds.\nPrices in stablecoins. Bids as well as listings.\nMainnet, with the ship-to-mainnet support on offer.",
+  "links": []
+ }
+]

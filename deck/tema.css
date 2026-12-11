@@ -1,0 +1,4 @@
+/* Pitch deck: headings use the web app's text face (Figtree). */
+:root {
+  --font-display: var(--font);
+}

@@ -1,0 +1,121 @@
+{
+ "tajuk": "Vestry",
+ "bahasa": "en",
+ "label": "Vestry · Cardano DevX Hackathon 2026",
+ "sumber": [
+  "README.md",
+  "docs/pitch-sources.md"
+ ],
+ "tema": [
+  "frontend/src/styles.css",
+  "frontend/node_modules/@fontsource-variable/figtree/index.css",
+  "frontend/node_modules/@fontsource/geist-mono/400.css",
+  "frontend/node_modules/@fontsource/geist-mono/500.css",
+  "deck/tema.css"
+ ],
+ "slaid": [
+  {
+   "jenis": "kulit",
+   "tajuk": "Vestry",
+   "lead": "Sell a vesting position without changing the vesting schedule.",
+   "kaki": [
+    "Aiman Malib, Malaysia. Solo.",
+    "https://github.com/aimanmalib/vestry",
+    "https://vestry.sasateguh.com",
+    "Cardano DevX Hackathon 2026, Build DeFi on Cardano"
+   ]
+  },
+  {
+   "jenis": "biasa",
+   "tajuk": "The problem",
+   "lead": "Locked tokens are money you cannot use.",
+   "poin": [
+    "Someone with twelve months of vesting left has two choices today: wait, or sell the promise off-chain to a buyer they have to trust.",
+    "Elsewhere, locked allocations already trade through brokers and OTC desks. Schedules of 12 months or less sell at a median discount of about 40%.",
+    "Source: The Block, 5 April 2026, quoting OFFX. Quotes and links in docs/pitch-sources.md."
+   ]
+  },
+  {
+   "jenis": "biasa",
+   "tajuk": "The product",
+   "lead": "The right to claim is an NFT.",
+   "poin": [
+    "Create: a grant is locked in the ContractsLibrary Linear Vesting contract, with a Vestry position as its beneficiary.",
+    "Claim: whoever holds the NFT claims what has unlocked.",
+    "Sell: the holder lists it at a fixed price. One transaction pays the seller and moves the NFT.",
+    "The schedule never changes. The vesting contract is used as shipped."
+   ],
+   "gambar": "../docs/images/screenshot-desktop.png",
+   "kapsyen": "The market in the web app"
+  },
+  {
+   "jenis": "biasa",
+   "tajuk": "Who pays",
+   "lead": "Sellers pay the fee. Buyers get a lower price. Projects pay nothing.",
+   "poin": [
+    "Sellers: team members, contributors and reward recipients who hold a grant and want money now. The fee comes out of the sale price.",
+    "Buyers: wallets that accept waiting in exchange for a discount.",
+    "Projects: they run a reward campaign from a CSV at no charge. Recipients get a way out, and the token still unlocks on the schedule the project set.",
+    "Today the alternative is a private deal where one side sends first. Vestry settles the sale in one transaction."
+   ]
+  },
+  {
+   "jenis": "biasa",
+   "tajuk": "How it earns",
+   "lead": "A fee on every sale, paid to the treasury in the same transaction.",
+   "poin": [
+    "The validator refuses a buy without the fee. Default fee 1%; each listing fixes its own maximum; the contract caps it at 5%.",
+    "At 1%: 100,000 ADA sold in a month pays 1,000 ADA. 1,000,000 pays 10,000. 10,000,000 pays 100,000. Arithmetic, not a forecast.",
+    "Running costs: a static web app and a chain data provider. No keeper, no batcher, no server. Today neither adds a monthly bill.",
+    "Break-even volume = monthly cost ÷ 1%. Every 1 USD of monthly cost needs 100 USD of sales. An outside audit before mainnet is a one-off cost on top."
+   ]
+  },
+  {
+   "jenis": "biasa",
+   "tajuk": "Why now",
+   "lead": "Cardano has no production market for locked positions.",
+   "poin": [
+    "AlphaGrowth's audit scores Cardano DeFi 51.3 out of 100, and incentive and points infrastructure 28.8.",
+    "The same audit lists a secondary market for positions originated on Cardano as not currently possible (§2.28).",
+    "The hackathon brief names vested reward campaigns as the first gap to build for.",
+    "ContractsLibrary gives Cardano one standard vesting contract. A position layer on top of it serves every app that locks grants with it."
+   ]
+  },
+  {
+   "jenis": "angka",
+   "tajuk": "What runs today",
+   "lead": "Three validators, a web app and a specification with nine invariants.",
+   "angka": [
+    {
+     "nilai": "97",
+     "label": "Aiken tests"
+    },
+    {
+     "nilai": "72",
+     "label": "off-chain unit tests"
+    },
+    {
+     "nilai": "16",
+     "label": "off-chain tests on a Yaci devnet"
+    },
+    {
+     "nilai": "66",
+     "label": "web app tests"
+    }
+   ],
+   "kaki": [
+    "Create, claim, list, cancel and buy run from the browser in an end-to-end test on a local devnet. CI runs every unit and devnet suite on every push. Deploying to preprod."
+   ]
+  },
+  {
+   "jenis": "biasa",
+   "tajuk": "Next",
+   "lead": "From preprod to real funds.",
+   "poin": [
+    "An outside audit of the three validators before real funds.",
+    "Prices in stablecoins. Bids as well as listings.",
+    "Mainnet, with the ship-to-mainnet support on offer."
+   ]
+  }
+ ]
+}

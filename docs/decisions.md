@@ -454,3 +454,23 @@ validation logic is duplicated in the frontend.
 - `SECURITY.md` states the threat model, the known limits, what the Settings
   admin can and cannot do, and how to report a problem.
 - Tests: `settings-init arguments` in `off-chain/src/settings.test.ts`.
+
+## D23 — Pitch PDF generated from sourced slide text (2026-12-11)
+
+- The pitch is `docs/pitch.pdf`: 8 slides at 16:9, built from
+  `deck/kandungan.json` with the web app's colour and type tokens
+  (`frontend/src/styles.css`, Figtree and Geist Mono from the installed
+  font packages, `deck/tema.css` for the heading face).
+- `deck/index.html` is the same deck as one self-contained HTML page;
+  `deck/JANA.json` records the PDF's SHA-256 and the inputs it came from.
+- Every number on a slide must appear in `README.md` or
+  `docs/pitch-sources.md`, or the build refuses. Outside figures in
+  `docs/pitch-sources.md` are quoted with their URL and page.
+- The draft's "90% discount" line was replaced by what the source supports:
+  a median of about 40% for schedules of 12 months or less, with 90% described
+  in the same article as isolated cases.
+- Break-even is given as a formula (monthly cost ÷ 1%), not as a figure: today
+  neither the static host nor the Koios public endpoint adds a monthly bill,
+  and no cost has been invented for the slide.
+- Slide 7 says "Deploying to preprod" until the preprod deployment exists;
+  the deck is regenerated then with addresses.

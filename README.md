@@ -5,7 +5,7 @@
 <p align="center"><a href="https://github.com/aimanmalib/vestry/actions/workflows/ci.yml"><img src="https://github.com/aimanmalib/vestry/actions/workflows/ci.yml/badge.svg?branch=master" alt="ci"></a></p>
 
 <p align="center"><b>Vestry makes a ContractsLibrary vesting grant transferable.</b> · <i>Vestry menjadikan geran vesting ContractsLibrary boleh dijual.</i><br>
-<a href="https://vestry.sasateguh.com"><b>live demo on preprod</b></a> · <a href="#run-it">Run it</a> · <a href="#known-limits">Limits</a> · <a href="#bahasa-melayu">Bahasa Melayu</a><br>
+<a href="https://vestry.sasateguh.com"><b>live demo on preprod</b></a> · <a href="docs/pitch.pdf">Pitch (PDF)</a> · <a href="#run-it">Run it</a> · <a href="#known-limits">Limits</a> · <a href="#bahasa-melayu">Bahasa Melayu</a><br>
 Built in Malaysia by <a href="https://aimanmalib.com">Aiman Malib</a> · <a href="https://sasateguh.com">Sasa Teguh</a></p>
 
 Three validators, 97 Aiken tests and 16 off-chain tests on a local Yaci devnet run on every push to `master`.
@@ -19,6 +19,7 @@ Built for the Cardano DevX Hackathon, Build DeFi on Cardano (10 to 13 December 2
 - Web app on preprod: https://vestry.sasateguh.com
 - Specification: [spec/vestry.md](spec/vestry.md)
 - Design decisions: [docs/decisions.md](docs/decisions.md)
+- Pitch: [docs/pitch.pdf](docs/pitch.pdf), with every figure sourced in [docs/pitch-sources.md](docs/pitch-sources.md)
 
 ## Team
 
