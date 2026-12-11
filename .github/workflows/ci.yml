@@ -88,8 +88,18 @@ jobs:
             ~/.yaci-cli/components
           key: yaci-downloads-v1-${{ runner.os }}-${{ runner.arch }}-0.12.0
 
+      # `just frontend` on a fresh clone must compile the validators before
+      # the app starts, or the app has no script addresses.
+      - name: just frontend builds the blueprint first
+        run: |
+          just --dry-run frontend 2>&1 | tee /tmp/frontend-plan.txt
+          grep -q 'on-chain/Justfile build' /tmp/frontend-plan.txt
+
       - name: Build
         run: just build
+
+      - name: Blueprint exists after the build
+        run: test -s blueprint/plutus.json
 
       - name: Test (on-chain, off-chain, devnet integration)
         env:

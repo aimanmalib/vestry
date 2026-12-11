@@ -43,7 +43,10 @@ test-frontend:
     @just -f frontend/Justfile test
 
 # The web app's dev server (Vite). Not part of the aggregate targets.
-frontend:
+# Builds the blueprint first: the off-chain library bundles it, and the app
+# takes its script addresses from that library. A fresh clone works with
+# this one command.
+frontend: build-on-chain
     @just -f frontend/Justfile dev
 
 # --- Aggregate tasks ---

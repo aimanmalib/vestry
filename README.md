@@ -90,6 +90,8 @@ just test       # every suite, including a run on a local Yaci devnet
 just frontend   # web app against preprod on http://localhost:5173
 ```
 
+On a fresh clone, `just frontend` alone is enough. It compiles the validators into `blueprint/plutus.json`, builds the off-chain library and starts the app.
+
 With no keys the web app reads preprod through public Koios. To use Demeter or Blockfrost, copy `frontend/.env.example` to `frontend/.env.local` and set a key. The command-line tools in `off-chain/` read their wallet and provider key from `off-chain/.env` (see `off-chain/.env.example`).
 
 The Settings instance is driven from `off-chain/`:
