@@ -8,7 +8,7 @@
 <a href="https://vestry.sasateguh.com"><b>live demo on preprod</b></a> · <a href="#run-it">Run it</a> · <a href="#known-limits">Limits</a> · <a href="#bahasa-melayu">Bahasa Melayu</a><br>
 Built in Malaysia by <a href="https://aimanmalib.com">Aiman Malib</a> · <a href="https://sasateguh.com">Sasa Teguh</a></p>
 
-Three validators, 93 Aiken tests and 16 off-chain tests on a local Yaci devnet run on every push to `master`.
+Three validators, 97 Aiken tests and 16 off-chain tests on a local Yaci devnet run on every push to `master`.
 
 <p align="center"><img src="docs/images/screenshot-desktop.png" width="640" alt="Vestry market page on desktop"> <img src="docs/images/screenshot-mobile.png" width="180" alt="Vestry market page on iPhone"></p>
 
@@ -63,9 +63,9 @@ Linear Vesting and Settings ship precompiled in `@contracts-library/meshjs`, so 
 | --- | --- | --- |
 | `position_mint` | One NFT per seed UTxO. The asset name is `blake2b_224` of the serialised seed, so two positions cannot share a name. | 18 |
 | `position_holder` | The beneficiary of every grant. A claim passes only when the transaction spends the NFT whose name tags that grant. Its credential is never delegated or unregistered. | 26 |
-| `market` | List, buy and cancel at a fixed price. A buy needs Settings not paused, the NFT in the listing, the seller and the treasury paid in outputs tagged with the listing's output reference, and a live grant behind the NFT. | 38 |
+| `market` | List, buy and cancel at a fixed price. A buy needs Settings not paused, the NFT in the listing, the seller and the treasury paid in outputs tagged with the listing's output reference, and a live grant behind the NFT whose recovery time leaves the buyer a 7-day window. | 42 |
 
-Seven more tests cover the Settings datum and four cover the validator entry points: 93 in total.
+Seven more tests cover the Settings datum and four cover the validator entry points: 97 in total.
 
 ## Preprod deployment
 
@@ -109,10 +109,10 @@ just -f off-chain/Justfile set-fee 100     # market fee in basis points, capped 
 
 | Suite | Tests |
 | --- | --- |
-| Aiken, `on-chain/` | 93 (91 unit, 2 property) |
-| Off-chain unit, `off-chain/` | 64 |
+| Aiken, `on-chain/` | 97 (94 unit, 3 property) |
+| Off-chain unit, `off-chain/` | 67 |
 | Off-chain on a Yaci devnet | 16 |
-| Web app, `frontend/` | 62 |
+| Web app, `frontend/` | 66 |
 
 CI runs all four suites on every push with a real Yaci devnet and `CARDANO_INIT_REQUIRE_DEVNET=1`, so a skipped devnet fails the run.
 
@@ -132,12 +132,12 @@ The specification states the invariants and maps each one to named tests.
 | I6 | The fee is at most the lowest of the Settings fee, the listing's own `max_fee_bps` and 500 bps. |
 | I7 | The pause flag blocks buying only. Cancel and claim keep working. |
 | I8 | A listing without the NFT cannot be bought. |
-| I9 | A successful buy gives the buyer an NFT backed by a live grant that holds at least `min_backing`. |
+| I9 | A successful buy gives the buyer an NFT backed by a live grant that holds at least `min_backing` and leaves the buyer at least 7 days (the buyer window) before the locker can recover it. |
 
 ## Known limits
 
 - Not audited. ContractsLibrary v0.2.0 is a beta and is not audited either.
-- A grant's locker can take back unclaimed value after `recovery_time`. Today this is guarded off-chain only: the market marks a position whose recovery time is less than 7 days away as "Recovery soon", and the web app will not offer Buy for it. The contracts do not yet enforce a buyer window.
+- A grant's locker can take back unclaimed value after `recovery_time`. The market contract enforces a buyer window: a buy is valid only if `recovery_time` is at least 7 days after both the grant's end and the latest time the buy can land. The buyer still has to claim within that window.
 - Listings are priced in ADA only.
 - A campaign of N recipients is N transactions, because `position_mint` mints one NFT per transaction.
 - The Settings admin key can pause buying and change the fee up to the 5% cap. Cancel and claim never depend on it.

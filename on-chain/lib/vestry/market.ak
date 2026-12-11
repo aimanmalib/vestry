@@ -9,13 +9,18 @@
 ////
 //// `Buy` also proves the NFT is backed: a reference input must be the Linear
 //// Vesting grant tagged with the NFT's name, owned by the position holder, and
-//// still hold at least `min_backing`.
+//// still hold at least `min_backing`. Its `recovery_time` must leave the
+//// buyer `buyer_window_ms` after the later of `end_time` and the latest time
+//// the purchase can land (the finite upper bound of its validity range).
 
 use aiken/collection/list
 use aiken/crypto.{ScriptHash}
+use aiken/interval.{Finite, Interval, IntervalBound}
 use cardano/address.{Address, Credential, Inline, Script}
 use cardano/assets.{AssetName, PolicyId}
-use cardano/transaction.{InlineDatum, Input, Output, OutputReference, Transaction}
+use cardano/transaction.{
+  InlineDatum, Input, Output, OutputReference, Transaction,
+}
 use contracts_library/authorization
 use contracts_library/vesting/types.{VestingDatum}
 use protocol_settings
@@ -84,6 +89,33 @@ fn min(a: Int, b: Int) -> Int {
   }
 }
 
+/// The latest time a transaction can be valid at: the finite upper bound of
+/// its validity range. `None` when the range has no upper bound.
+pub fn latest_time(range: Interval) -> Option<Int> {
+  let IntervalBound { bound_type, .. } = range.upper_bound
+  when bound_type is {
+    Finite(t) -> Some(t)
+    _ -> None
+  }
+}
+
+/// Does a grant with `end_time` and `recovery_time` leave the buyer
+/// `buyer_window_ms` to claim before the locker may cancel, for a purchase
+/// that lands no later than `latest`?
+pub fn leaves_buyer_window(
+  end_time: Int,
+  recovery_time: Int,
+  latest: Int,
+  buyer_window_ms: Int,
+) -> Bool {
+  let last = if latest > end_time {
+    latest
+  } else {
+    end_time
+  }
+  recovery_time >= last + buyer_window_ms
+}
+
 /// Lovelace paid to `address` by outputs whose inline datum is `tag`.
 pub fn paid_to(
   outputs: List<Output>,
@@ -108,20 +140,22 @@ pub fn paid_to(
 /// It must sit at `Address { Script(vesting_hash), Inline(Script(name)) }`,
 /// carry an inline `VestingDatum` with the holder as `beneficiary`, a locker
 /// other than the holder, `start_time < end_time < recovery_time`, and hold at
-/// least every `min_backing` quantity.
+/// least every `min_backing` quantity. Its `recovery_time` must be at least
+/// `max(end_time, latest) + buyer_window_ms` (`leaves_buyer_window`).
 pub fn is_backing(
   input: Input,
   name: AssetName,
   holder_hash: ScriptHash,
   vesting_hash: ScriptHash,
   min_backing: List<Backing>,
+  latest: Int,
+  buyer_window_ms: Int,
 ) -> Bool {
   let Output { address, value, datum, .. } = input.output
-  let at_grant_address =
-    address == Address {
-      payment_credential: Script(vesting_hash),
-      stake_credential: Some(Inline(Script(name))),
-    }
+  let at_grant_address = address == Address {
+    payment_credential: Script(vesting_hash),
+    stake_credential: Some(Inline(Script(name))),
+  }
   if at_grant_address {
     when datum is {
       InlineDatum(raw) ->
@@ -132,6 +166,12 @@ pub fn is_backing(
             grant.locker != Script(holder_hash),
             grant.start_time < grant.end_time,
             grant.end_time < grant.recovery_time,
+            leaves_buyer_window(
+              grant.end_time,
+              grant.recovery_time,
+              latest,
+              buyer_window_ms,
+            ),
             list.all(
               min_backing,
               fn(b) {
@@ -157,7 +197,9 @@ pub fn is_backing(
 /// - outputs to `seller_payout` tagged with `own_ref` carry at least
 ///   `price - fee` lovelace, and outputs to the treasury with the same tag at
 ///   least `fee`, where `fee = price * effective_fee_bps / 10000`;
-/// - a reference input is the grant backing the NFT (`is_backing`).
+/// - the validity range has a finite upper bound `latest`;
+/// - a reference input is the grant backing the NFT (`is_backing`), whose
+///   `recovery_time` is at least `max(end_time, latest) + buyer_window_ms`.
 ///
 /// `Cancel` passes when `seller_auth` is satisfied, paused or not.
 ///
@@ -165,13 +207,15 @@ pub fn is_backing(
 /// > Assumptions. Where the NFT goes on `Buy` is the buyer's choice. If
 /// > `seller_payout` equals the treasury, one tagged sum must cover the whole
 /// > price. A grant can still be cancelled by its locker after
-/// > `recovery_time`; buyers should check the time left before buying.
+/// > `recovery_time`; the buyer window guarantees the buyer at least
+/// > `buyer_window_ms` after the purchase and after `end_time` to claim first.
 pub fn validate_spend(
   settings_policy: PolicyId,
   settings_token_name: AssetName,
   position_policy: PolicyId,
   holder_hash: ScriptHash,
   vesting_hash: ScriptHash,
+  buyer_window_ms: Int,
   listing: Listing,
   action: MarketAction,
   own_ref: OutputReference,
@@ -185,32 +229,45 @@ pub fn validate_spend(
         tx.withdrawals,
       )
     Buy -> {
-      let params =
-        protocol_settings.read_params(tx, settings_policy, settings_token_name)
+      let params = protocol_settings.read_params(
+        tx,
+        settings_policy,
+        settings_token_name,
+      )
       expect Some(own_input) = transaction.find_input(tx.inputs, own_ref)
       let (policy, name) = listing.position
       let price = listing.price_lovelace
-      let fee =
-        fee_for(
-          price,
-          effective_fee_bps(params.market_fee_bps, listing.max_fee_bps),
-        )
-      let seller_due =
-        if listing.seller_payout == params.treasury {
-          price
-        } else {
-          price - fee
-        }
-      and {
-        !params.pause_protocol,
-        policy == position_policy,
-        assets.quantity_of(own_input.output.value, policy, name) >= 1,
-        paid_to(tx.outputs, listing.seller_payout, own_ref) >= seller_due,
-        fee <= 0 || paid_to(tx.outputs, params.treasury, own_ref) >= fee,
-        list.any(
-          tx.reference_inputs,
-          is_backing(_, name, holder_hash, vesting_hash, listing.min_backing),
-        ),
+      let fee = fee_for(
+        price,
+        effective_fee_bps(params.market_fee_bps, listing.max_fee_bps),
+      )
+      let seller_due = if listing.seller_payout == params.treasury {
+        price
+      } else {
+        price - fee
+      }
+      when latest_time(tx.validity_range) is {
+        // No finite upper bound: the buyer window cannot be checked.
+        None -> False
+        Some(latest) -> and {
+            !params.pause_protocol,
+            policy == position_policy,
+            assets.quantity_of(own_input.output.value, policy, name) >= 1,
+            paid_to(tx.outputs, listing.seller_payout, own_ref) >= seller_due,
+            fee <= 0 || paid_to(tx.outputs, params.treasury, own_ref) >= fee,
+            list.any(
+              tx.reference_inputs,
+              is_backing(
+                _,
+                name,
+                holder_hash,
+                vesting_hash,
+                listing.min_backing,
+                latest,
+                buyer_window_ms,
+              ),
+            ),
+          }
       }
     }
   }

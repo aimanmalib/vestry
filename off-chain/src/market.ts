@@ -20,6 +20,7 @@ import {
   TxBuilder,
   type TxWallet,
   type UTxO,
+  validity,
 } from "@meshsdk/core";
 import { authorizationParts, claimParts, type Credential, requiredRemainder } from "@contracts-library/meshjs";
 
@@ -31,7 +32,14 @@ import {
   LANGUAGE_VERSION,
   type SettingsRef,
 } from "./contract.js";
-import { assetUnit, type GrantReport, grantHealth } from "./position-health.js";
+import {
+  assetUnit,
+  decodeVestingDatum,
+  DEFAULT_BUYER_WINDOW_MS,
+  type GrantReport,
+  grantHealth,
+  leavesBuyerWindow,
+} from "./position-health.js";
 import { GRANT_MIN_LOVELACE, outputReferenceData, type PositionContract, type SeedRef } from "./position.js";
 import { addressData, chainTime, decodeSettings } from "./settings.js";
 
@@ -43,8 +51,10 @@ import { addressData, chainTime, decodeSettings } from "./settings.js";
 //              the schedule still holds.
 //   • buy    — pay the seller and the treasury, each output tagged with the
 //              listing's own OutputReference; reference the Settings UTxO and
-//              the grant that backs the NFT. The builder refuses positions
-//              whose health is not Healthy.
+//              the grant that backs the NFT. The tx is valid until now +
+//              BUY_TTL_MS, and the grant's recovery_time must leave the buyer
+//              window after max(end_time, that bound) (I9). The builder
+//              refuses positions whose health is not Healthy.
 //   • cancel — the seller takes the NFT back. Works while paused.
 //
 // Browser-safe (no Node-only imports), like ./position.ts.
@@ -52,6 +62,9 @@ import { addressData, chainTime, decodeSettings } from "./settings.js";
 /** Hard cap on the market fee, in basis points (mirrors `fee_cap_bps`). */
 export const FEE_CAP_BPS = 500;
 const BPS = 10_000n;
+
+/** How long a built Buy stays valid: 10 minutes (its validity upper bound). */
+export const BUY_TTL_MS = 10 * 60 * 1000;
 
 /** A minimum quantity of one asset the backing grant must hold. */
 export type Backing = { policyId: string; assetName: string; quantity: bigint };
@@ -206,14 +219,31 @@ export function coversBacking(utxo: UTxO, minBacking: Backing[]): boolean {
   });
 }
 
+/** The grant datum a UTxO carries inline, or null. */
+function decodeGrantDatum(utxo: UTxO) {
+  if (!utxo.output.plutusData) return null;
+  try {
+    return decodeVestingDatum(utxo.output.plutusData);
+  } catch {
+    return null;
+  }
+}
+
 export type MarketScripts = { script: PlutusScript; hash: string; address: string };
 
-/** The market script, bound to a Settings instance and a position deployment. */
+/**
+ * The market script, bound to a Settings instance, a position deployment and
+ * the buyer window (ms; default `DEFAULT_BUYER_WINDOW_MS`).
+ */
 export function marketScripts(
   settings: SettingsRef,
   positions: { policyId: string; holderHash: string; vestingHash: string },
   networkId: number,
+  buyerWindowMs: number = DEFAULT_BUYER_WINDOW_MS,
 ): MarketScripts {
+  if (!Number.isSafeInteger(buyerWindowMs) || buyerWindowMs < 0) {
+    throw new Error(`Buyer window must be a non-negative integer of ms, got ${buyerWindowMs}`);
+  }
   if (bundledBlueprint === null) {
     throw new Error("No blueprint was bundled into this build. Build the on-chain component, then the off-chain one.");
   }
@@ -224,6 +254,7 @@ export function marketScripts(
       positions.policyId,
       positions.holderHash,
       positions.vestingHash,
+      buyerWindowMs,
     ]),
     version: LANGUAGE_VERSION,
   };
@@ -256,6 +287,8 @@ export type MarketContractInput = {
   positions: PositionContract;
   /** Positions this close to `recoveryTime` are not Healthy. Default 7 days. */
   recoveryWarningMs?: number;
+  /** The market script's buyer window, in ms. Default `DEFAULT_BUYER_WINDOW_MS`. */
+  buyerWindowMs?: number;
 };
 
 export class MarketContract {
@@ -266,15 +299,22 @@ export class MarketContract {
   private readonly positions: PositionContract;
   private readonly builder: TxBuilder;
   private readonly recoveryWarningMs: number | undefined;
+  readonly buyerWindowMs: number;
 
   constructor(input: MarketContractInput) {
+    this.buyerWindowMs = input.buyerWindowMs ?? DEFAULT_BUYER_WINDOW_MS;
     this.recoveryWarningMs = input.recoveryWarningMs;
     this.provider = input.provider;
     this.wallet = input.wallet;
     this.settings = input.settings;
     this.positions = input.positions;
     this.builder = new TxBuilder({ network: input.network, provider: input.provider });
-    this.scripts = marketScripts(input.settings, input.positions.scripts, input.positions.networkId);
+    this.scripts = marketScripts(
+      input.settings,
+      input.positions.scripts,
+      input.positions.networkId,
+      this.buyerWindowMs,
+    );
   }
 
   get address(): string {
@@ -397,6 +437,17 @@ export class MarketContract {
       }
     }
 
+    // The latest time this purchase can land; the script checks the grant
+    // still leaves the buyer window after it (I9).
+    const until = (await chainTime(this.provider)) + BUY_TTL_MS;
+    const datum = decodeGrantDatum(grant);
+    if (
+      !options.force &&
+      (datum === null || !leavesBuyerWindow(datum.endTime, datum.recoveryTime, until, this.buyerWindowMs))
+    ) {
+      throw new Error(`Grant recovery is inside the buyer window; not buying position ${listing.positionName}`);
+    }
+
     const settings = await this.settingsState();
     const { fee, sellerDue } = buyAmounts(listing, settings.state.params);
     const params = await this.provider.fetchProtocolParameters(Number.NaN);
@@ -415,6 +466,7 @@ export class MarketContract {
       spend.plutus({ utxo, script: this.scripts.script, redeemer: { data: buyRedeemer() }, label: "listing" }),
       referenceInput({ utxo: settings.utxo, label: "settings" }),
       referenceInput({ utxo: grant, label: "grant" }),
+      validity({ until }),
       pay(listing.sellerPayout, sellerDue, "seller"),
     ];
     if (fee > 0n && listing.sellerPayout !== settings.state.params.treasury) {

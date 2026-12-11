@@ -6,11 +6,14 @@
 // Expected shape (extra fields are ignored):
 //   { "network": "preprod",
 //     "settings": { "seedUtxo": { "txHash": "…", "outputIndex": 0 },
-//                   "authKeyHash": "…", "applyDelay": 600000 } }
+//                   "authKeyHash": "…", "applyDelay": 600000 },
+//     "market": { "buyerWindowMs": 604800000 } }      // optional
+// `market.buyerWindowMs` is the market script's buyer window; when absent the
+// library default applies.
 
 import type { SettingsDeployment } from "vestry-off-chain";
 
-export type Deployment = { network: string; settings: SettingsDeployment };
+export type Deployment = { network: string; settings: SettingsDeployment; market?: { buyerWindowMs: number } };
 
 const HEX = (n: number) => new RegExp(`^[0-9a-f]{${n}}$`);
 
@@ -25,6 +28,8 @@ export function parseDeployment(raw: unknown): Deployment | null {
   if (!Number.isInteger(seed.outputIndex) || (seed.outputIndex as number) < 0) return null;
   if (typeof s.authKeyHash !== "string" || !HEX(56).test(s.authKeyHash)) return null;
   if (!Number.isInteger(s.applyDelay) || (s.applyDelay as number) < 0) return null;
+  const m = r.market as Record<string, unknown> | undefined;
+  if (m !== undefined && (!Number.isSafeInteger(m?.buyerWindowMs) || (m.buyerWindowMs as number) < 0)) return null;
   return {
     network: r.network,
     settings: {
@@ -32,6 +37,7 @@ export function parseDeployment(raw: unknown): Deployment | null {
       authKeyHash: s.authKeyHash,
       applyDelay: s.applyDelay as number,
     },
+    ...(m !== undefined ? { market: { buyerWindowMs: m.buyerWindowMs as number } } : {}),
   };
 }
 

@@ -50,6 +50,7 @@ export function createActions(
         settings: addrs.settings,
         positions,
         recoveryWarningMs: config.recoveryWarningMs,
+        buyerWindowMs: addrs.buyerWindowMs,
       });
       return { positions, market, network };
     });

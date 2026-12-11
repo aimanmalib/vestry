@@ -67,7 +67,7 @@ Linear Vesting asks for a withdraw-0 of this credential to authorize a claim.
 registration only. The credential is registered once at deploy and never
 unregistered (D11).
 
-### `market` (spend; parameters `settings_policy`, `settings_token_name`, `position_policy`, `holder_hash`, `vesting_hash`)
+### `market` (spend; parameters `settings_policy`, `settings_token_name`, `position_policy`, `holder_hash`, `vesting_hash`, `buyer_window_ms`)
 
 Datum `Listing`:
 
@@ -86,8 +86,8 @@ Redeemer `MarketAction`:
   `False`; the policy of `position` is `position_policy` and the listing input holds the
   NFT; outputs to `seller_payout` whose inline datum is this listing's
   `OutputReference` carry `≥ price − fee` lovelace; outputs to the treasury
-  with the same tag carry `≥ fee`; and a **reference input** is the backing
-  grant (below). `fee = price × min(settings fee, max_fee_bps, 500) / 10000`,
+  with the same tag carry `≥ fee`; the validity range has a finite upper
+  bound `latest`; and a **reference input** is the backing grant (below). `fee = price × min(settings fee, max_fee_bps, 500) / 10000`,
   rounded down. If `seller_payout` is the treasury, the tagged sum must cover
   the whole price.
 - `Cancel` passes when `seller_auth` authorizes it (library
@@ -95,8 +95,17 @@ Redeemer `MarketAction`:
 
 A backing grant sits at `Address { Script(vesting_hash), Inline(Script(name)) }`,
 has an inline `VestingDatum` with `beneficiary == Script(holder_hash)`,
-`locker != Script(holder_hash)`, `start_time < end_time < recovery_time`, and
-holds at least every `min_backing` quantity.
+`locker != Script(holder_hash)`, `start_time < end_time < recovery_time`,
+`recovery_time ≥ max(end_time, latest) + buyer_window_ms`, and holds at least
+every `min_backing` quantity.
+
+The **buyer window** guarantees the buyer at least `buyer_window_ms` after
+the purchase lands, and after `end_time`, to claim before the locker may
+recover the grant. It is a script parameter (off-chain default
+`DEFAULT_BUYER_WINDOW_MS`, 7 days), so it is part of the market address and
+is recorded in `deployments/<network>.json` as `market.buyerWindowMs`. The
+off-chain Buy builder sets the upper bound to chain time + `BUY_TTL_MS`
+(10 minutes).
 
 ### Reused unchanged
 
@@ -200,7 +209,7 @@ the real scripts on a Yaci devnet in CI.
 | I6 | Fee `≤ min(settings, max_fee_bps, 500 bps)`, rounded down | `prop_i6_fee_never_exceeds_caps`, `i6_raised_settings_fee_keeps_listing_cap`, `i6_fee_above_hard_cap_is_never_charged`, `i6_fee_rounds_down` | `market.integration.test.ts` "i6: after the admin raises the fee" |
 | I7 | The pause flag blocks Buy only | `i7_buy_while_paused_fails`, `i7_cancel_while_paused_passes`, `i7_buy_without_settings_fails` | `market.integration.test.ts` "i7: while paused, buy fails but cancel and claim work" |
 | I8 | A listing without the NFT cannot be bought | `i8_listing_without_nft_fails`, `i8_same_name_other_policy_fails`, `i8_nft_of_another_position_fails` | — |
-| I9 | A successful Buy gives the buyer an NFT backed by a live grant holding `≥ min_backing` | `i9_no_backing_grant_fails`, `i9_grant_of_another_position_fails`, `i9_underfunded_grant_fails`, `i9_grant_spent_not_referenced_fails`, `i9_grant_at_other_script_fails`, `i9_grant_without_tag_fails`, `i9_grant_for_other_beneficiary_fails`, `i9_holder_locked_grant_fails`, `i9_grant_with_bad_times_fails`, `i9_grant_with_datum_hash_fails`, `i9_grant_with_foreign_datum_fails`, `i9_backing_checks_each_listed_asset` | `market.integration.test.ts` "i9: buying against no backing, short backing or a cancelled grant fails" |
+| I9 | A successful Buy gives the buyer an NFT backed by a live grant holding `≥ min_backing`, with at least the buyer window left before `recovery_time` | `i9_no_backing_grant_fails`, `i9_grant_of_another_position_fails`, `i9_underfunded_grant_fails`, `i9_grant_spent_not_referenced_fails`, `i9_grant_at_other_script_fails`, `i9_grant_without_tag_fails`, `i9_grant_for_other_beneficiary_fails`, `i9_holder_locked_grant_fails`, `i9_grant_with_bad_times_fails`, `i9_grant_with_datum_hash_fails`, `i9_grant_with_foreign_datum_fails`, `i9_backing_checks_each_listed_asset`, `i9_rejects_recovery_inside_buyer_window`, `i9_rejects_unbounded_validity`, `i9_accepts_at_buyer_window_boundary`, `prop_i9_buyer_window_holds` | `market.integration.test.ts` "i9: buying against no backing, short backing or a cancelled grant fails" (includes a grant whose recovery is inside the buyer window) |
 | J3 | A holder withdrawal checks every vesting input it could authorize | `j3_no_vesting_input_fails`, `j3_no_dependent_vesting_input_fails`, `j3_one_nft_two_positions_fails`, `j3_holder_as_locker_fails`, `j3_holder_as_beneficiary_and_locker_fails`, `j3_untagged_grant_fails`, `j3_key_tag_fails`, `j3_pointer_tag_fails`, `j3_datum_hash_vesting_input_fails`, `j3_foreign_datum_vesting_input_fails` | `position.integration.test.ts` "j3: fake and short grants are flagged" |
 | DT1 | Only the key of a demo policy can mint under it | — | `demo-token.integration.test.ts` "another wallet cannot mint under that policy" |
 
@@ -231,8 +240,12 @@ the real scripts on a Yaci devnet in CI.
   be claimed through a position. Off-chain `position-health` flags such grants
   (`Unbacked`, `Underfunded`) and the CLI and frontend refuse to buy them.
 - **Buyers must claim before `recovery_time`.** After it the locker may cancel
-  and take everything left, vested or not. `position-health` reports
-  `RecoverySoon` inside a warning window (default 7 days).
+  and take everything left, vested or not. The market enforces the buyer
+  window (I9): a Buy lands only when `recovery_time` is at least
+  `buyer_window_ms` after both `end_time` and the Buy's latest valid time.
+  Claiming within that window is the buyer's job. `position-health` reports
+  `RecoverySoon` when `recovery_time − max(end_time, now)` is below the same
+  window, and the CLI and frontend do not offer Buy then.
 - **Unlisted value is claimable at once.** Linear Vesting protects only the
   assets listed in `vesting`. The ADA floor of a token grant (2 ADA) is
   claimable immediately.

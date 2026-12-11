@@ -36,7 +36,7 @@ export function App() {
       return { addrs: null, unavailable: u, reader, provider, applyDelay: null };
     }
     const applyDelay = deployment.settings.applyDelay;
-    const addrs = protocolAddresses(deployment.settings, config.networkId);
+    const addrs = protocolAddresses(deployment.settings, config.networkId, deployment.market?.buyerWindowMs);
     if (!addrs) return { addrs: null, unavailable: { title: t("noBlueprint.title"), body: t("noBlueprint.body") }, reader, provider, applyDelay };
     return { addrs, unavailable: null, reader, provider, applyDelay };
   }, []);

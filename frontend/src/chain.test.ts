@@ -99,6 +99,11 @@ describe("tipTime and routes", () => {
     expect(new Set([a.marketAddress, a.settings.address]).size).toBe(2);
   });
 
+  it("binds the market address to the deployment's buyer window", () => {
+    expect(protocolAddresses(settings, 0, 86_400_000)!.marketAddress).not.toBe(a.marketAddress);
+    expect(protocolAddresses(settings, 0, 7 * 86_400_000)!.marketAddress).toBe(a.marketAddress);
+  });
+
   it("shows a listing with no grant behind it as Unbacked, not backed", async () => {
     const r = reader({ [a.marketAddress]: [utxo(a.marketAddress, l, [a.policyId + name])] });
     const { rows, now } = await readMarket(r, a, 0, 0);

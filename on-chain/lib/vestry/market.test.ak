@@ -1,4 +1,5 @@
 use aiken/fuzz
+use aiken/interval
 use cardano/address.{Address, Credential, Inline, Script, VerificationKey}
 use cardano/assets.{Assets, add, from_asset, from_lovelace}
 use cardano/transaction.{
@@ -46,6 +47,13 @@ const price = 100_000_000
 
 /// What the backing grant must still hold: 5 ADA.
 const backing = 5_000_000
+
+/// The market's buyer window: 500 ms. The fixture grant ends at 2 000 and
+/// may be recovered from 3 000, so a buy is valid while it lands by 2 500.
+const buyer_window = 500
+
+/// The latest time the honest buy can land at.
+const latest = 2_400
 
 /// The NFT name of position `n`.
 fn name(n: Int) -> ByteArray {
@@ -166,9 +174,10 @@ fn buy_tx_with(
 ) -> Transaction {
   Transaction {
     ..placeholder,
-    inputs: inputs,
-    outputs: outputs,
+    inputs,
+    outputs,
     reference_inputs: [mock_settings_input(params), ..refs],
+    validity_range: interval.before(latest),
   }
 }
 
@@ -199,6 +208,7 @@ fn check_with(
     policy,
     holder_hash,
     vesting_hash,
+    buyer_window,
     datum,
     action,
     out_ref(index),
@@ -278,18 +288,17 @@ test buy_when_seller_is_treasury_needs_full_price() {
 }
 
 test buy_two_listings_each_paid_passes() {
-  let tx =
-    buy_tx_with(
-      test_params(False),
-      [listing_input(0, 0), listing_input(1, 1)],
-      [
-        pay(seller(), 99_000_000, 0),
-        pay(test_treasury(), 1_000_000, 0),
-        pay(seller(), 99_000_000, 1),
-        pay(test_treasury(), 1_000_000, 1),
-      ],
-      [grant(0, backing), grant(1, backing)],
-    )
+  let tx = buy_tx_with(
+    test_params(False),
+    [listing_input(0, 0), listing_input(1, 1)],
+    [
+      pay(seller(), 99_000_000, 0),
+      pay(test_treasury(), 1_000_000, 0),
+      pay(seller(), 99_000_000, 1),
+      pay(test_treasury(), 1_000_000, 1),
+    ],
+    [grant(0, backing), grant(1, backing)],
+  )
   and {
     check_with(listing(0), Buy, 0, tx),
     check_with(listing(1), Buy, 1, tx),
@@ -348,18 +357,17 @@ test i5_payment_to_wrong_address_fails() {
 }
 
 test i5_two_listings_one_payment_fails() {
-  let tx =
-    buy_tx_with(
-      test_params(False),
-      [listing_input(0, 0), listing_input(1, 1)],
-      [
-        pay(seller(), 99_000_000, 0),
-        pay(test_treasury(), 1_000_000, 0),
-        nft_out(0),
-        nft_out(1),
-      ],
-      [grant(0, backing), grant(1, backing)],
-    )
+  let tx = buy_tx_with(
+    test_params(False),
+    [listing_input(0, 0), listing_input(1, 1)],
+    [
+      pay(seller(), 99_000_000, 0),
+      pay(test_treasury(), 1_000_000, 0),
+      nft_out(0),
+      nft_out(1),
+    ],
+    [grant(0, backing), grant(1, backing)],
+  )
   !check_with(listing(1), Buy, 1, tx)
 }
 
@@ -385,7 +393,11 @@ test prop_i5_exact_payment_passes_one_less_fails(
   ),
 ) {
   let (p, settings_bps, listing_bps) = x
-  let own = Listing { ..listing(0), price_lovelace: p, max_fee_bps: listing_bps }
+  let own = Listing {
+    ..listing(0),
+    price_lovelace: p,
+    max_fee_bps: listing_bps,
+  }
   let fee = fee_for(p, effective_fee_bps(settings_bps, listing_bps))
   let tx = fn(seller_paid) {
     buy_tx_with(
@@ -502,7 +514,9 @@ test i8_same_name_other_policy_fails() {
     0,
     Transaction {
       ..honest_buy(False),
-      inputs: [listing_input_with(0, from_asset(other_policy, name(0), 1), fake)],
+      inputs: [
+        listing_input_with(0, from_asset(other_policy, name(0), 1), fake),
+      ],
     },
   )
 }
@@ -512,7 +526,9 @@ test i8_nft_of_another_position_fails() {
     Buy,
     Transaction {
       ..honest_buy(False),
-      inputs: [listing_input_with(0, from_asset(policy, name(1), 1), listing(0))],
+      inputs: [
+        listing_input_with(0, from_asset(policy, name(1), 1), listing(0)),
+      ],
     },
   )
 }
@@ -549,50 +565,43 @@ test i9_grant_spent_not_referenced_fails() {
 }
 
 test i9_grant_at_other_script_fails() {
-  let fake =
-    grant_with(
-      other_policy,
-      name(0),
-      InlineDatum(grant_datum(Script(holder_hash), VerificationKey(locker_key))),
-      backing,
-    )
+  let fake = grant_with(
+    other_policy,
+    name(0),
+    InlineDatum(grant_datum(Script(holder_hash), VerificationKey(locker_key))),
+    backing,
+  )
   !check(Buy, buy_with_backing([fake]))
 }
 
 test i9_grant_without_tag_fails() {
   let Input { output_reference, output } = grant(0, backing)
-  let untagged =
-    Input {
-      output_reference,
-      output: Output {
-        ..output,
-        address: address.from_script(vesting_hash),
-      },
-    }
+  let untagged = Input {
+    output_reference,
+    output: Output { ..output, address: address.from_script(vesting_hash) },
+  }
   !check(Buy, buy_with_backing([untagged]))
 }
 
 test i9_grant_for_other_beneficiary_fails() {
-  let fake =
-    grant_with(
-      vesting_hash,
-      name(0),
-      InlineDatum(
-        grant_datum(VerificationKey(seller_key), VerificationKey(locker_key)),
-      ),
-      backing,
-    )
+  let fake = grant_with(
+    vesting_hash,
+    name(0),
+    InlineDatum(
+      grant_datum(VerificationKey(seller_key), VerificationKey(locker_key)),
+    ),
+    backing,
+  )
   !check(Buy, buy_with_backing([fake]))
 }
 
 test i9_holder_locked_grant_fails() {
-  let fake =
-    grant_with(
-      vesting_hash,
-      name(0),
-      InlineDatum(grant_datum(Script(holder_hash), Script(holder_hash))),
-      backing,
-    )
+  let fake = grant_with(
+    vesting_hash,
+    name(0),
+    InlineDatum(grant_datum(Script(holder_hash), Script(holder_hash))),
+    backing,
+  )
   !check(Buy, buy_with_backing([fake]))
 }
 
@@ -602,7 +611,10 @@ test i9_grant_with_bad_times_fails() {
     grant_with(vesting_hash, name(0), InlineDatum(datum), backing)
   }
   and {
-    !check(Buy, buy_with_backing([at(VestingDatum { ..base, end_time: 1_000 })])),
+    !check(
+      Buy,
+      buy_with_backing([at(VestingDatum { ..base, end_time: 1_000 })]),
+    ),
     !check(
       Buy,
       buy_with_backing([at(VestingDatum { ..base, recovery_time: 2_000 })]),
@@ -611,41 +623,37 @@ test i9_grant_with_bad_times_fails() {
 }
 
 test i9_grant_with_datum_hash_fails() {
-  let fake =
-    grant_with(
-      vesting_hash,
-      name(0),
-      DatumHash(#"00000000000000000000000000000000000000000000000000000000"),
-      backing,
-    )
+  let fake = grant_with(
+    vesting_hash,
+    name(0),
+    DatumHash(#"00000000000000000000000000000000000000000000000000000000"),
+    backing,
+  )
   !check(Buy, buy_with_backing([fake]))
 }
 
 test i9_grant_with_foreign_datum_fails() {
-  let fake =
-    grant_with(vesting_hash, name(0), InlineDatum(out_ref(0)), backing)
+  let fake = grant_with(vesting_hash, name(0), InlineDatum(out_ref(0)), backing)
   !check(Buy, buy_with_backing([fake]))
 }
 
 test i9_backing_checks_each_listed_asset() {
-  let own =
-    Listing {
-      ..listing(0),
-      min_backing: [
-        Backing { policy: "", name: "", quantity: backing },
-        Backing { policy: other_policy, name: "tVEST", quantity: 10 },
-      ],
-    }
+  let own = Listing {
+    ..listing(0),
+    min_backing: [
+      Backing { policy: "", name: "", quantity: backing },
+      Backing { policy: other_policy, name: "tVEST", quantity: 10 },
+    ],
+  }
   let tx = fn(tokens) {
     let Input { output_reference, output } = grant(0, backing)
-    let ref =
-      Input {
-        output_reference,
-        output: Output {
-          ..output,
-          value: add(output.value, other_policy, "tVEST", tokens),
-        },
-      }
+    let ref = Input {
+      output_reference,
+      output: Output {
+        ..output,
+        value: add(output.value, other_policy, "tVEST", tokens),
+      },
+    }
     Transaction {
       ..honest_buy(False),
       inputs: [listing_input_with(0, from_asset(policy, name(0), 1), own)],
@@ -658,13 +666,67 @@ test i9_backing_checks_each_listed_asset() {
   }
 }
 
+/// The honest buy of listing 0 backed by a grant recoverable from `recovery`,
+/// landing by `upper`.
+fn buy_with_recovery_until(recovery: Int, upper: Int) -> Transaction {
+  let datum = VestingDatum {
+    ..grant_datum(Script(holder_hash), VerificationKey(locker_key)),
+    recovery_time: recovery,
+  }
+  Transaction {
+    ..buy_with_backing(
+      [grant_with(vesting_hash, name(0), InlineDatum(datum), backing)],
+    ),
+    validity_range: interval.before(upper),
+  }
+}
+
+test i9_rejects_recovery_inside_buyer_window() {
+  and {
+    // Lands by 2 400: the window runs to 2 900, past recovery at 2 800.
+    !check(Buy, buy_with_recovery_until(2_800, latest)),
+    // Lands before end_time: the window runs from end_time (2 000) to 2 500.
+    !check(Buy, buy_with_recovery_until(2_499, 1_500)),
+    check(Buy, buy_with_recovery_until(2_500, 1_500)),
+  }
+}
+
+test i9_rejects_unbounded_validity() {
+  and {
+    !check(
+      Buy,
+      Transaction { ..honest_buy(False), validity_range: interval.everything },
+    ),
+    !check(
+      Buy,
+      Transaction { ..honest_buy(False), validity_range: interval.after(0) },
+    ),
+  }
+}
+
+test i9_accepts_at_buyer_window_boundary() {
+  and {
+    // recovery (3 000) = latest (2 500) + window (500): passes.
+    check(Buy, buy_with_recovery_until(3_000, 2_500)),
+    // One millisecond later fails.
+    !check(Buy, buy_with_recovery_until(3_000, 2_501)),
+  }
+}
+
+test prop_i9_buyer_window_holds(upper via fuzz.int_between(0, 5_000)) {
+  let ok = check(Buy, buy_with_recovery_until(3_000, upper))
+  let last = if upper > 2_000 {
+    upper
+  } else {
+    2_000
+  }
+  ok == ( 3_000 >= last + buyer_window )
+}
+
 // ------------------------------------------------------------------ cancel
 
 test cancel_by_seller_signature_passes() {
-  check(
-    Cancel,
-    Transaction { ..placeholder, extra_signatories: [seller_key] },
-  )
+  check(Cancel, Transaction { ..placeholder, extra_signatories: [seller_key] })
 }
 
 test cancel_without_seller_fails() {

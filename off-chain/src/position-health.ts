@@ -36,8 +36,25 @@ export type HealthReason =
   | "short-value"
   | "recovery-soon";
 
-/** Default warning window before `recoveryTime`: 7 days. */
-export const DEFAULT_RECOVERY_WARNING_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * The buyer window: how long a buyer is guaranteed to claim before the grant's
+ * locker may recover it. It is a parameter of the `market` script (a Buy needs
+ * `recoveryTime >= max(endTime, latest) + window`), so changing it changes the
+ * market address. 7 days.
+ */
+export const DEFAULT_BUYER_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Default warning window before `recoveryTime`: the buyer window. */
+export const DEFAULT_RECOVERY_WARNING_MS = DEFAULT_BUYER_WINDOW_MS;
+
+/**
+ * Does a grant ending at `endTime` and recoverable from `recoveryTime` leave
+ * `windowMs` after the later of `endTime` and `at`? Mirrors
+ * `leaves_buyer_window` in on-chain/lib/vestry/market.ak.
+ */
+export function leavesBuyerWindow(endTime: number, recoveryTime: number, at: number, windowMs: number): boolean {
+  return recoveryTime >= Math.max(endTime, at) + windowMs;
+}
 
 export type HealthContext = {
   /** Hex asset name of the position NFT (= the tag stake credential). */
@@ -48,7 +65,10 @@ export type HealthContext = {
   vestingHash: string;
   /** POSIX ms to evaluate at (use chain time, not the local clock). */
   now: number;
-  /** Warn when `recoveryTime - now` is below this. Default 7 days. */
+  /**
+   * Warn when `recoveryTime - max(endTime, now)` is below this: the holder
+   * would have less than this to claim the rest. Default 7 days.
+   */
   recoveryWarningMs?: number;
 };
 
@@ -220,7 +240,7 @@ export function grantHealth(utxo: UTxO, ctx: HealthContext): GrantReport {
     .filter((a) => a.total > 0n);
 
   const msToRecovery = datum.recoveryTime - ctx.now;
-  if (msToRecovery < (ctx.recoveryWarningMs ?? DEFAULT_RECOVERY_WARNING_MS)) {
+  if (!leavesBuyerWindow(datum.endTime, datum.recoveryTime, ctx.now, ctx.recoveryWarningMs ?? DEFAULT_RECOVERY_WARNING_MS)) {
     reasons.push("recovery-soon");
   }
   return report(datum, { required, claimable, msToRecovery });

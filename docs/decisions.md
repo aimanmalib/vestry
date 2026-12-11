@@ -412,3 +412,28 @@ validation logic is duplicated in the frontend.
   absolute `og:image` (`frontend/public/og.jpg`, a capture of the app,
   linked with `?v=<content hash>`). Without it the tags are left out.
   `robots.txt` allows all crawlers.
+
+## D21 — Buyer window enforced on-chain (2026-12-11)
+
+- Before: a grant's locker could recover it after `recovery_time`, and only
+  the off-chain health check stopped a buyer from paying for a position about
+  to be recovered.
+- Now `market` takes a sixth parameter, `buyer_window_ms`. A Buy must have a
+  finite validity upper bound `latest`, and the backing grant must satisfy
+  `recovery_time ≥ max(end_time, latest) + buyer_window_ms` (I9). A Buy with
+  no upper bound fails.
+- The value lives in one place off-chain: `DEFAULT_BUYER_WINDOW_MS` (7 days)
+  in `off-chain/src/position-health.ts`. The health warning default equals
+  it, and `RecoverySoon` now uses `recovery_time − max(end_time, now)`, the
+  same rule as the script. `MarketContract` and `marketScripts` accept an
+  override; a deployment record may carry `market.buyerWindowMs`, which the
+  web app passes to the script.
+- The Buy builder sets the upper bound to chain time + `BUY_TTL_MS`
+  (10 minutes) and refuses, unless forced, a grant that would fail the rule.
+- The parameter changes the market script hash and address. Listings made at
+  the old address are not seen by this build. Nothing was deployed on preprod
+  before this change.
+- Tests: `i9_rejects_recovery_inside_buyer_window`,
+  `i9_rejects_unbounded_validity`, `i9_accepts_at_buyer_window_boundary`,
+  `prop_i9_buyer_window_holds`; a devnet case buys, forced, against a grant
+  whose recovery is 30 s after its end and is rejected.

@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 import { hasBundledBlueprint } from "./contract.js";
 import {
   decodeVestingDatum,
+  DEFAULT_BUYER_WINDOW_MS,
   DEFAULT_RECOVERY_WARNING_MS,
+  leavesBuyerWindow,
   grantHealth,
   type HealthContext,
   positionHealth,
@@ -134,6 +136,26 @@ describe("position health", () => {
     expect(
       grantHealth(grant(datum(), 100_000_000n), { ...ctx(now), recoveryWarningMs: 0 }).status,
     ).toBe("Healthy");
+  });
+
+  it("RecoverySoon: recovery too close to the schedule's end, even early on", () => {
+    // Ends at day 10, recoverable from day 12: the holder gets 2 days after
+    // the end to claim the rest, less than the 7-day buyer window.
+    const tight = datum({ recoveryTime: T0 + 12 * DAY });
+    expect(grantHealth(grant(tight, 100_000_000n), ctx(T0 + DAY)).status).toBe("RecoverySoon");
+    // Exactly the window after the end is enough.
+    const edge = datum({ recoveryTime: T0 + 10 * DAY + DEFAULT_BUYER_WINDOW_MS });
+    expect(grantHealth(grant(edge, 100_000_000n), ctx(T0 + DAY)).status).toBe("Healthy");
+  });
+
+  it("leavesBuyerWindow mirrors the on-chain rule", () => {
+    const W = 500;
+    // Lands before the end: the window runs from the end.
+    expect(leavesBuyerWindow(2_000, 2_500, 1_500, W)).toBe(true);
+    expect(leavesBuyerWindow(2_000, 2_499, 1_500, W)).toBe(false);
+    // Lands after the end: the window runs from the landing time.
+    expect(leavesBuyerWindow(2_000, 3_000, 2_500, W)).toBe(true);
+    expect(leavesBuyerWindow(2_000, 3_000, 2_501, W)).toBe(false);
   });
 
   it("Unbacked: a different script with the same tag", () => {

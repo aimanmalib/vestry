@@ -15,7 +15,7 @@ import {
   listingData,
   marketScripts,
 } from "./market.js";
-import { grantHealth } from "./position-health.js";
+import { DEFAULT_BUYER_WINDOW_MS, grantHealth } from "./position-health.js";
 import { positionScripts, tagAddress } from "./position.js";
 
 // Pure tests: no wallet, no network. The devnet end-to-end tests are in
@@ -152,5 +152,15 @@ describe.skipIf(!hasBundledBlueprint())("market script", () => {
     expect(a.hash).toMatch(/^[0-9a-f]{56}$/);
     expect(a.hash).not.toBe(b.hash);
     expect(a.address.startsWith("addr_test1w")).toBe(true);
+  });
+
+  it("is bound to the buyer window; the default is 7 days", () => {
+    const positions = positionScripts();
+    const settings = { policyId: H("11"), tokenName: "", address: "" };
+    const byDefault = marketScripts(settings, positions, 0);
+    expect(marketScripts(settings, positions, 0, DEFAULT_BUYER_WINDOW_MS).hash).toBe(byDefault.hash);
+    expect(DEFAULT_BUYER_WINDOW_MS).toBe(7 * DAY);
+    expect(marketScripts(settings, positions, 0, DAY).hash).not.toBe(byDefault.hash);
+    expect(() => marketScripts(settings, positions, 0, -1)).toThrow(/Buyer window/);
   });
 });

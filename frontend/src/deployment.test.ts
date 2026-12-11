@@ -13,12 +13,20 @@ describe("deployment records", () => {
     expect(parseDeployment(good)).toEqual({ network: "preprod", settings: good.settings });
   });
 
+  it("keeps the market's buyer window when present", () => {
+    expect(parseDeployment({ ...good, market: { buyerWindowMs: 86_400_000 } })?.market).toEqual({
+      buyerWindowMs: 86_400_000,
+    });
+  });
+
   it.each([
     ["no settings", { network: "preprod" }],
     ["short tx hash", { ...good, settings: { ...good.settings, seedUtxo: { txHash: "ab", outputIndex: 0 } } }],
     ["negative index", { ...good, settings: { ...good.settings, seedUtxo: { txHash: "ab".repeat(32), outputIndex: -1 } } }],
     ["bad key hash", { ...good, settings: { ...good.settings, authKeyHash: "zz" } }],
     ["bad delay", { ...good, settings: { ...good.settings, applyDelay: "10" } }],
+    ["bad buyer window", { ...good, market: { buyerWindowMs: -1 } }],
+    ["buyer window not a number", { ...good, market: { buyerWindowMs: "7d" } }],
   ])("rejects %s", (_label, raw) => {
     expect(parseDeployment(raw)).toBeNull();
   });

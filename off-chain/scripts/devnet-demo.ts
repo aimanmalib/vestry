@@ -116,6 +116,7 @@ async function main() {
   const record = {
     network: "devnet",
     settings: launch.deployment,
+    market: { buyerWindowMs: market.buyerWindowMs },
     seller: seller.address,
     positions: created,
     txs,

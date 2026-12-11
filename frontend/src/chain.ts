@@ -36,10 +36,16 @@ export type ProtocolAddresses = {
   vestingHash: string;
   marketAddress: string;
   settings: SettingsRef;
+  /** The market script's buyer window (ms); undefined = library default. */
+  buyerWindowMs?: number;
 };
 
 /** Every script address of a deployment, derived from the bundled blueprint. */
-export function protocolAddresses(settings: SettingsDeployment, networkId: number): ProtocolAddresses | null {
+export function protocolAddresses(
+  settings: SettingsDeployment,
+  networkId: number,
+  buyerWindowMs?: number,
+): ProtocolAddresses | null {
   if (!hasBundledBlueprint()) return null;
   const positions = positionScripts();
   const settingsRef = settingsRefFor(settings, networkId);
@@ -47,8 +53,9 @@ export function protocolAddresses(settings: SettingsDeployment, networkId: numbe
     policyId: positions.policyId,
     holderHash: positions.holderHash,
     vestingHash: positions.vestingHash,
-    marketAddress: marketScripts(settingsRef, positions, networkId).address,
+    marketAddress: marketScripts(settingsRef, positions, networkId, buyerWindowMs).address,
     settings: settingsRef,
+    buyerWindowMs,
   };
 }
 

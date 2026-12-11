@@ -31,7 +31,8 @@ import { ensureHolderRegistered, newWallet, signAndSubmit } from "./testing/devn
 //   i5   one payment cannot settle two listings
 //   i6   a fee raised after listing is capped at the listing's max_fee_bps
 //   i7   paused: buy fails; cancel and claim still work
-//   i9   buying against no backing, short backing, or a cancelled grant fails
+//   i9   buying against no backing, short backing, a grant whose recovery is
+//        inside the buyer window, or a cancelled grant fails
 //
 // Gated like position.integration.test.ts: INDEXER_URL set + bundled blueprint.
 
@@ -250,6 +251,10 @@ async function paidTo(provider: YaciProvider, txHash: string, address: string): 
     const { built } = await short.list(doomed, { priceLovelace: PRICE });
     await submit(built, short.address);
     const doomedListing = (await short.listingOf(doomed))!;
+    // Its recovery is 30 s after its end: inside the 7-day buyer window. The
+    // builder refuses it; forced, the market script does.
+    await expect(buyer.market.buy(doomedListing)).rejects.toThrow(/RecoverySoon/);
+    await expect(buyer.market.buy(doomedListing, { force: true })).rejects.toThrow();
     const backing = (await seller.positions.health(doomed)).best!;
     const recoveryTime = backing.datum!.recoveryTime;
     await waitUntil(provider, recoveryTime + 1000);
