@@ -1,13 +1,18 @@
 // The two pages: Market (hero + listings) and My positions.
 
+import { useState, type FormEvent } from "react";
 import type { Params } from "vestry-off-chain";
 
+import type { Actions } from "./actions";
 import type { MarketRow, PositionRow, ProtocolAddresses } from "./chain";
 import { ADA_TICKER, PositionLine } from "./components/PositionLine";
 import { LoadError, Notice, Reading } from "./components/States";
+import { useTx } from "./components/TxDialog";
 import { VestingField } from "./components/VestingField";
 import { config } from "./config";
-import { ada, amount, bpsPercent, clock, date } from "./format";
+import { ada, amount, bpsPercent, clock, date, short } from "./format";
+import { parseAda } from "./grantForm";
+import { hrefOf } from "./route";
 import { t } from "./i18n";
 import { shown, type Load } from "./useLoad";
 import type { WalletSession } from "./wallet";
@@ -44,6 +49,8 @@ export function MarketView(props: {
   market: Load<{ now: number; rows: MarketRow[] }>;
   settings: Params | null | undefined;
   retry: () => void;
+  actions: Actions | null;
+  wallet: WalletSession | null;
 }) {
   const data = shown(props.market);
   const rows = data?.rows ?? [];
@@ -66,7 +73,7 @@ export function MarketView(props: {
           <h2 id="market-title">{t("market.title")}</h2>
           {data && <p className="list-meta">{t("market.count", { count: rows.length })}</p>}
         </header>
-        <MarketBody {...props} rows={rows} hasData={data !== undefined} />
+        <MarketBody {...props} rows={rows} hasData={data !== undefined} paused={props.settings?.paused ?? false} />
       </section>
     </>
   );
@@ -79,7 +86,11 @@ function MarketBody(props: {
   retry: () => void;
   rows: MarketRow[];
   hasData: boolean;
+  paused: boolean;
+  actions: Actions | null;
+  wallet: WalletSession | null;
 }) {
+  const tx = useTx();
   if (props.unavailable || !props.addrs) {
     return <Notice title={props.unavailable?.title ?? ""} body={props.unavailable?.body ?? ""} />;
   }
@@ -106,6 +117,7 @@ function MarketBody(props: {
               {!r.backed && <strong className="warn"> {t("market.backingShort")}</strong>}
             </p>
           }
+          actions={<BuyAction row={r} paused={props.paused} actions={props.actions} wallet={props.wallet} busy={tx.busy} run={tx.run} />}
           trailing={
             <p className="price">
               <span className="price-value mono">{ada(r.listing.priceLovelace)}</span>
@@ -119,12 +131,153 @@ function MarketBody(props: {
   );
 }
 
+function BuyAction(props: {
+  row: MarketRow;
+  paused: boolean;
+  actions: Actions | null;
+  wallet: WalletSession | null;
+  busy: boolean;
+  run: ReturnType<typeof useTx>["run"];
+}) {
+  const { row, actions, wallet } = props;
+  const own = wallet?.addresses.includes(row.listing.sellerPayout) ?? false;
+  const why = !wallet
+    ? t("buy.needWallet")
+    : own
+      ? t("buy.own")
+      : props.paused
+        ? t("buy.paused")
+        : row.health.status !== "Healthy" || !row.backed
+          ? t("buy.unhealthy")
+          : null;
+  const buy = () => {
+    if (!actions) return;
+    props.run({
+      title: t("buy.txTitle", { id: short(row.name, 6), price: `${ada(row.listing.priceLovelace)} ${ADA_TICKER}` }),
+      build: () => actions.buy({ utxo: row.utxo, listing: row.listing }),
+    });
+  };
+  return (
+    <>
+      <button type="button" className="btn btn--primary btn--small" onClick={buy} disabled={why !== null || props.busy || !actions}>
+        {t("buy.action")}
+      </button>
+      {why && <span className="action-note">{why}</span>}
+    </>
+  );
+}
+
+function ListForm(props: { name: string; actions: Actions; busy: boolean; run: ReturnType<typeof useTx>["run"]; onClose: () => void }) {
+  const [price, setPrice] = useState("");
+  const [bad, setBad] = useState(false);
+  const id = `price-${props.name.slice(0, 12)}`;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const lovelace = parseAda(price);
+    if (lovelace === null) {
+      setBad(true);
+      return;
+    }
+    props.run({
+      title: t("list.txTitle", { id: short(props.name, 6), price: `${ada(lovelace)} ${ADA_TICKER}` }),
+      build: () => props.actions.list(props.name, lovelace),
+    });
+    props.onClose();
+  };
+  return (
+    <form className="list-form" onSubmit={submit} noValidate>
+      <label className="field-label" htmlFor={id}>
+        {t("list.price")}
+      </label>
+      <div className="list-form-row">
+        <input
+          id={id}
+          className="input mono"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="250"
+          value={price}
+          aria-invalid={bad}
+          onChange={(e) => {
+            setPrice(e.target.value);
+            setBad(false);
+          }}
+        />
+        <button type="submit" className="btn btn--primary btn--small" disabled={props.busy}>
+          {t("list.review")}
+        </button>
+        <button type="button" className="btn btn--ghost btn--small" onClick={props.onClose}>
+          {t("tx.cancel")}
+        </button>
+      </div>
+      {bad && <p className="field-error">{t("create.error.ada")}</p>}
+    </form>
+  );
+}
+
+function PositionActions(props: { row: PositionRow; actions: Actions | null }) {
+  const tx = useTx();
+  const [listing, setListing] = useState(false);
+  const { row, actions } = props;
+  if (!actions) return null;
+  const claimable = row.health.best?.claimable.some((c) => c.total > 0n) ?? false;
+  const listed = row.listing !== null && row.listingUtxo !== null;
+  const empty = row.health.best === null && !listed;
+  const id = short(row.name, 6);
+  if (listing) return <ListForm name={row.name} actions={actions} busy={tx.busy} run={tx.run} onClose={() => setListing(false)} />;
+  return (
+    <>
+      {claimable && !listed && (
+        <button
+          type="button"
+          className="btn btn--primary btn--small"
+          disabled={tx.busy}
+          onClick={() => tx.run({ title: t("claim.txTitle", { id }), build: () => actions.claim(row.name) })}
+        >
+          {t("claim.action")}
+        </button>
+      )}
+      {!listed && !empty && row.health.status === "Healthy" && (
+        <button type="button" className="btn btn--ghost btn--small" disabled={tx.busy} onClick={() => setListing(true)}>
+          {t("list.action")}
+        </button>
+      )}
+      {listed && (
+        <button
+          type="button"
+          className="btn btn--ghost btn--small"
+          disabled={tx.busy}
+          onClick={() =>
+            tx.run({
+              title: t("cancel.txTitle", { id }),
+              build: () => actions.cancel({ utxo: row.listingUtxo!, listing: row.listing! }),
+            })
+          }
+        >
+          {t("cancel.action")}
+        </button>
+      )}
+      {empty && (
+        <button
+          type="button"
+          className="btn btn--ghost btn--small"
+          disabled={tx.busy}
+          onClick={() => tx.run({ title: t("close.txTitle", { id }), build: () => actions.close(row.name) })}
+        >
+          {t("close.action")}
+        </button>
+      )}
+    </>
+  );
+}
+
 export function PositionsView(props: {
   addrs: ProtocolAddresses | null;
   unavailable: Unavailable | null;
   wallet: WalletSession | null;
   positions: Load<{ now: number; rows: PositionRow[] }>;
   retry: () => void;
+  actions: Actions | null;
 }) {
   const data = shown(props.positions);
   let body;
@@ -137,7 +290,17 @@ export function PositionsView(props: {
   } else if (!data) {
     body = <Reading />;
   } else if (data.rows.length === 0) {
-    body = <Notice title={t("positions.empty.title")} body={t("positions.empty.body")} />;
+    body = (
+      <Notice
+        title={t("positions.empty.title")}
+        body={t("positions.empty.body")}
+        action={
+          <a className="btn btn--ghost" href={hrefOf("create")}>
+            {t("positions.create")}
+          </a>
+        }
+      />
+    );
   } else {
     const policyId = props.addrs.policyId;
     body = (
@@ -151,6 +314,7 @@ export function PositionsView(props: {
               policyId={policyId}
               health={r.health}
               schedule={r.schedule}
+              actions={<PositionActions row={r} actions={props.actions} />}
               note={
                 r.schedule && r.health.best?.datum ? (
                   <p className="line-note">{t("position.recovery", { date: date(r.schedule.recovery) })}</p>

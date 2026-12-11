@@ -17,10 +17,10 @@ import {
   tagAddress,
   type GrantReport,
   type Listing,
-  type Params,
   type PositionReport,
   type SettingsDeployment,
   type SettingsRef,
+  type SettingsState,
 } from "vestry-off-chain";
 
 /** The reads the app needs; every Mesh provider has `fetchAddressUTxOs`. */
@@ -91,6 +91,8 @@ export type MarketRow = {
   name: string;
   listing: Listing;
   ref: { txHash: string; outputIndex: number };
+  /** The listing UTxO itself, spent by Buy. */
+  utxo: UTxO;
   health: PositionReport;
   schedule: Schedule | null;
   /** Does the grant still hold the listing's minimum backing? */
@@ -103,6 +105,8 @@ export type PositionRow = {
   schedule: Schedule | null;
   /** The wallet's own listing of this position, if any. */
   listing: Listing | null;
+  /** Its UTxO, spent by Cancel. */
+  listingUtxo: UTxO | null;
 };
 
 async function healthOf(reader: ChainReader, a: ProtocolAddresses, name: string, now: number, warnMs: number) {
@@ -152,6 +156,7 @@ export async function readMarket(
         name: listing.positionName,
         listing,
         ref: utxo.input,
+        utxo,
         health,
         schedule: scheduleOf(health.best, now),
         backed: health.best !== null && coversBacking(health.best.utxo, listing.minBacking),
@@ -186,31 +191,31 @@ export async function readPositions(
 ): Promise<{ now: number; rows: PositionRow[] }> {
   const [now, marketUtxos] = await Promise.all([reader.now(), reader.fetchAddressUTxOs(a.marketAddress)]);
   const mine = new Set(wallet.addresses);
-  const listed = listingsIn(marketUtxos, a.policyId, networkId)
-    .map((l) => l.listing)
-    .filter((l) => mine.has(l.sellerPayout));
-  const names = [...new Set([...positionNamesIn(wallet.units, a.policyId), ...listed.map((l) => l.positionName)])];
+  const listed = listingsIn(marketUtxos, a.policyId, networkId).filter((l) => mine.has(l.listing.sellerPayout));
+  const names = [...new Set([...positionNamesIn(wallet.units, a.policyId), ...listed.map((l) => l.listing.positionName)])];
   const rows = await Promise.all(
     names.map(async (name): Promise<PositionRow> => {
       const health = await healthOf(reader, a, name, now, warnMs);
+      const own = listed.find((l) => l.listing.positionName === name);
       return {
         name,
         health,
         schedule: scheduleOf(health.best, now),
-        listing: listed.find((l) => l.positionName === name) ?? null,
+        listing: own?.listing ?? null,
+        listingUtxo: own?.utxo ?? null,
       };
     }),
   );
   return { now, rows };
 }
 
-/** The live protocol settings (fee, pause flag), or null when not on chain. */
+/** The live protocol settings (fee, pause flag) and any pending change, or null when not on chain. */
 export async function readSettings(
   reader: ChainReader,
   a: ProtocolAddresses,
   networkId: number,
-): Promise<Params | null> {
+): Promise<SettingsState | null> {
   const utxo = await findSettingsUtxo(reader as never, a.settings);
   if (!utxo?.output.plutusData) return null;
-  return decodeSettings(utxo.output.plutusData, networkId).state.params;
+  return decodeSettings(utxo.output.plutusData, networkId).state;
 }

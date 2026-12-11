@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from "react";
 
-export type Route = "market" | "positions";
+export const ROUTES = ["market", "positions", "create", "security"] as const;
+export type Route = (typeof ROUTES)[number];
 
 export function routeOf(hash: string): Route {
-  return hash.replace(/^#\/?/, "") === "positions" ? "positions" : "market";
+  const r = hash.replace(/^#\/?/, "");
+  return (ROUTES as readonly string[]).includes(r) ? (r as Route) : "market";
 }
 
-export const hrefOf = (r: Route) => (r === "market" ? "#/" : "#/positions");
+export const hrefOf = (r: Route) => (r === "market" ? "#/" : `#/${r}`);
 
 export function useRoute(): Route {
   const [r, setR] = useState<Route>(() => routeOf(window.location.hash));

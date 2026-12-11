@@ -24,6 +24,21 @@ export type AppConfig = {
   repoUrl: string;
   /** The protocol specification, linked from the footer. */
   specUrl: string;
+  /** Choices offered when creating a grant (ms). */
+  grant: GrantPresets;
+  /** tVEST minted by one press of "Mint demo token" (smallest units). */
+  demoMintAmount: bigint;
+  /** Give up waiting for a submitted transaction after this long (ms). */
+  inclusionTimeoutMs: number;
+};
+
+export type GrantPresets = {
+  /** Start offsets from now. */
+  starts: number[];
+  /** Schedule lengths, start to end. */
+  durations: number[];
+  /** Recovery time = end + this. */
+  recoveryAfterEndMs: number;
 };
 
 export type EnvInput = Partial<Record<string, string | undefined>>;
@@ -45,12 +60,23 @@ export const NETWORK_DEFAULTS: Record<Network, { koiosUrl: string; explorerUrl: 
 /** The Yaci DevKit store when a devnet build names none. */
 export const DEVNET_STORE_URL = "http://localhost:8080/api/v1/";
 
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
 export const APP_DEFAULTS = {
-  recoveryWarningMs: 7 * 24 * 60 * 60 * 1000,
+  recoveryWarningMs: 7 * DAY,
   refreshMs: 30_000,
   repoUrl: "https://github.com/aimanmalib/vestry",
   specUrl: "https://github.com/aimanmalib/vestry/blob/master/spec/vestry.md",
-} as const;
+  grant: {
+    starts: [0, 10 * MINUTE, HOUR, DAY],
+    durations: [10 * MINUTE, HOUR, DAY, 30 * DAY, 365 * DAY],
+    recoveryAfterEndMs: 30 * DAY,
+  },
+  demoMintAmount: 1_000_000n,
+  inclusionTimeoutMs: 180_000,
+};
 
 const NETWORKS: Network[] = ["preprod", "preview", "devnet"];
 

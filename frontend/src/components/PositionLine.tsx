@@ -20,6 +20,8 @@ export function PositionLine(props: {
   schedule: Schedule | null;
   trailing: ReactNode;
   note?: ReactNode;
+  /** Buttons for what the reader can do with this position. */
+  actions?: ReactNode;
 }) {
   const { name, policyId, health, schedule } = props;
   const holds = grantHoldings(health.best);
@@ -54,6 +56,7 @@ export function PositionLine(props: {
         {props.trailing}
         <HealthBadge status={health.status} />
       </div>
+      {props.actions && <div className="line-actions">{props.actions}</div>}
       {health.status !== "Healthy" && (
         <div className="line-reasons">
           <HealthReasons reasons={health.reasons} />

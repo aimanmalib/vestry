@@ -346,3 +346,43 @@ validation logic is duplicated in the frontend.
   transactions from the app comes next.
 - UI text is in `frontend/src/i18n/en.json`; a test fails when the code looks
   up a key that is not there.
+
+## D19 — Frontend writes: one review dialog, the wallet signs and submits (2026-12-11)
+
+- Every write in the app (mint demo token, create grant, claim, list, buy,
+  cancel listing, close) is built by the off-chain library with the connected
+  CIP-30 api as payer. The app adds no transaction logic of its own.
+- One dialog for all of them: build, then a preview read from the built
+  transaction (what the wallet gains and loses per asset, the fee, who else is
+  paid, how many scripts run, how many inputs are only read), then sign, then
+  wait for a block. Nothing is signed before the preview is shown.
+- Mesh signs through CIP-30 `signTx(tx, true)` (partial: script transactions
+  carry other witnesses). The signed transaction is submitted through the
+  wallet's `submitTx`, so the wallet marks the spent inputs as pending and the
+  next build does not select them again.
+- "In a block" is Mesh's `awaitInclusion`. For a script transaction it also
+  needs the provider to report that the scripts passed; Yaci Store does not,
+  and Mesh answers `CANNOT_OBSERVE`. The dialog then asks the app's provider
+  for the transaction (`fetchTxInfo`) until the same timeout. The scripts were
+  evaluated before signing, so a transaction found in a block is shown as
+  done.
+- CIP-30 wallets answer `getChangeAddress` in hex; Mesh wallets in bech32.
+  The off-chain library now converts with `walletChangeAddress`
+  (`off-chain/src/address.ts`) wherever it reads a key hash or pays the
+  wallet. Before this, the demo-token mint and grant creation failed with any
+  browser wallet.
+- Buy is disabled, with the reason shown, when no wallet is connected, the
+  listing is the wallet's own, trading is paused, or the position is not
+  Healthy; the library also refuses to build it.
+- Grant presets (start offsets, lengths down to 10 minutes, recovery delay),
+  the demo mint amount and the wait for inclusion are in `frontend/src/config.ts`.
+- "Check collateral" asks the wallet (`getCollateral`, or the older
+  `experimental.getCollateral`) and explains how to set it when none is set.
+- Security page: I1–I9 in plain words, the assumptions from `spec/vestry.md`,
+  and the live Settings (fee, pause flag, change delay, pending change).
+- Browser tests (`just -f frontend/Justfile e2e`, Playwright: Chromium
+  desktop, WebKit iPhone 13, Chromium at 320 px) run against a running devnet.
+  The test wallet is a throwaway MeshWallet in the test process, exposed to
+  the page as a CIP-30 wallet at test time only; `e2e/run.sh` fails if it
+  appears in the build. They are not part of `just test`, which stays
+  hermetic.

@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+
+import { failKind } from "./components/TxDialog";
+import { cborUint, checkCollateral } from "./wallet";
+
+describe("collateral check", () => {
+  it("encodes the CIP-30 amount as a CBOR unsigned integer", () => {
+    expect(cborUint(5n)).toBe("05");
+    expect(cborUint(200n)).toBe("18c8");
+    expect(cborUint(5_000_000n)).toBe("1a004c4b40");
+    expect(cborUint(2n ** 40n)).toBe("1b0000010000000000");
+  });
+
+  it("reports set, none, or unknown from what the wallet answers", async () => {
+    expect(await checkCollateral({ getCollateral: async () => ["84a3"] })).toEqual({ state: "set", count: 1 });
+    expect(await checkCollateral({ getCollateral: async () => [] })).toEqual({ state: "none" });
+    expect(await checkCollateral({ getCollateral: async () => undefined })).toEqual({ state: "none" });
+    expect(await checkCollateral({ experimental: { getCollateral: async () => ["a", "b"] } })).toEqual({ state: "set", count: 2 });
+    expect((await checkCollateral({})).state).toBe("unknown");
+    expect(
+      (
+        await checkCollateral({
+          getCollateral: async () => {
+            throw new Error("refused");
+          },
+        })
+      ).state,
+    ).toBe("unknown");
+  });
+
+  it("passes the amount to the wallet as CBOR", async () => {
+    let asked: unknown;
+    await checkCollateral({
+      getCollateral: async (p?: { amount: string }) => {
+        asked = p;
+        return ["x"];
+      },
+    });
+    expect(asked).toEqual({ amount: "1a004c4b40" });
+  });
+});
+
+describe("transaction failures", () => {
+  it("sorts errors into what the holder can do", () => {
+    expect(failKind("TxPlanError: SIGN_DECLINED")).toBe("declined");
+    expect(failKind('{"code": 2, "info": "user declined sign tx"}')).toBe("declined");
+    expect(failKind("No collateral UTxO found")).toBe("collateral");
+    expect(failKind("Insufficient funds: need 12 ADA")).toBe("funds");
+    expect(failKind("Settings: protocol is paused")).toBe("paused");
+    expect(failKind("script failed: i9")).toBe("other");
+  });
+});

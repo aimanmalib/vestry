@@ -68,7 +68,7 @@ Transaction building & submission. It **consumes** `blueprint/plutus.json` and r
 
 ### Frontend — Vite + React (`frontend/`, TypeScript)
 
-The web app: Market (listings with position health) and My positions (CIP-30 wallet). It imports the off-chain package (`file:../off-chain`) for every protocol detail and builds it first; it reads `deployments/<network>.json` and shows "not deployed" when that file is missing. UI text is in `frontend/src/i18n/en.json`; provider and network come from `frontend/.env.local` (see `frontend/.env.example`), else public Koios on preprod. `just frontend` starts the dev server. See `docs/decisions.md` D18.
+The web app: Market (listings with position health, Buy), My positions (Claim, List, Cancel listing, Close), Create (demo token, collateral check, new grant) and Security (I1–I9, live Settings). Every transaction is built by the off-chain library and shown in one review dialog before the CIP-30 wallet signs and submits it. It imports the off-chain package (`file:../off-chain`) for every protocol detail and builds it first; it reads `deployments/<network>.json` and shows "not deployed" when that file is missing. UI text is in `frontend/src/i18n/en.json`; provider and network come from `frontend/.env.local` (see `frontend/.env.example`), else public Koios on preprod. `just frontend` starts the dev server. Browser tests: `just -f frontend/Justfile e2e` against a running devnet (not part of `just test`). See `docs/decisions.md` D18, D19.
 
 ### Devnet — Yaci DevKit (`devnet/`, TypeScript)
 

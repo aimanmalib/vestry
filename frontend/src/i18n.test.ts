@@ -41,6 +41,26 @@ describe("UI text", () => {
     expect(keys.filter((k) => !(k in en))).toEqual([]);
   });
 
+  it("has every key built from a template in the source code", () => {
+    const families: Record<string, string[]> = {
+      "nav.": ["market", "positions", "create", "security"],
+      "tx.fail.": ["build", "sign", "submit"],
+      "tx.kind.": ["declined", "collateral", "funds", "paused", "other"],
+      "tx.step.": ["review", "sign", "chain"],
+      "security.assume.": ["trust", "delegation", "tag", "recovery", "floor", "demo"],
+    };
+    for (const i of [1, 2, 3, 4, 5, 6, 7, 8, 9]) families[`security.i${i}.`] = ["rule", "how"];
+    for (const p of ["in", "for"]) families[`span.${p}.`] = ["minute", "minutes", "hour", "hours", "day", "days"];
+    const missing = Object.entries(families).flatMap(([pre, ends]) => ends.map((e) => pre + e).filter((k) => !(k in en)));
+    expect(missing).toEqual([]);
+    // Every template prefix used in the source is one of the families above.
+    const used = sources(join(__dirname)).flatMap((f) => [...readFileSync(f, "utf8").matchAll(/\bt\(\s*`([\w.-]+)\$\{/g)].map((m) => m[1]));
+    expect(used.length).toBeGreaterThan(5);
+    // health.* and reason.* are checked by the first test; span.<in|for>. and security.i<n>. are covered above.
+    const known = [...Object.keys(families), "health.", "reason.", "span.", "security."];
+    expect(used.filter((pre) => !known.includes(pre))).toEqual([]);
+  });
+
   it("fills variables and leaves unknown ones visible", () => {
     expect(t("market.count", { count: 3 })).toBe("3 listed");
     expect(t("market.count")).toBe("{count} listed");

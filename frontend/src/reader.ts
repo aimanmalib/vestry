@@ -1,4 +1,4 @@
-// Builds the ChainReader for the configured provider. Browser-only (Mesh
+// Builds the Mesh provider and the ChainReader for the configured endpoint. Browser-only (Mesh
 // providers use fetch); the pure reads live in ./chain.ts.
 
 import { BlockfrostProvider, KoiosProvider, YaciProvider } from "@meshsdk/core";
@@ -18,17 +18,19 @@ export function tipTime(kind: AppConfig["provider"]["kind"], body: unknown): num
   return typeof time === "number" ? time * 1000 : null;
 }
 
-export function createReader(config: AppConfig, env: EnvInput): ChainReader {
+export type MeshProvider = KoiosProvider | YaciProvider | BlockfrostProvider;
+
+/** The Mesh provider for the configured endpoint: reads, and submits transactions. */
+export function createProvider(config: AppConfig, env: EnvInput): MeshProvider {
   const p = config.provider;
   const projectId = blockfrostProjectId(env);
-  const provider =
-    p.kind === "koios"
-      ? new KoiosProvider(p.url)
-      : p.kind === "yaci"
-        ? new YaciProvider(p.url)
-        : projectId
-          ? new BlockfrostProvider(projectId)
-          : new BlockfrostProvider(p.url);
+  if (p.kind === "koios") return new KoiosProvider(p.url);
+  if (p.kind === "yaci") return new YaciProvider(p.url);
+  return projectId ? new BlockfrostProvider(projectId) : new BlockfrostProvider(p.url);
+}
+
+export function createReader(config: AppConfig, provider: MeshProvider): ChainReader {
+  const p = config.provider;
   const getter = provider as unknown as Getter;
   return {
     fetchAddressUTxOs: (address, asset) => provider.fetchAddressUTxOs(address, asset),
