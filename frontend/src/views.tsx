@@ -13,6 +13,7 @@ import { useTx } from "./components/TxDialog";
 import { VestingField } from "./components/VestingField";
 import { config } from "./config";
 import { ada, amount, bpsPercent, clock, date, short } from "./format";
+import { unlockLine, valueHeadline } from "./listingValue";
 import { parseAda } from "./grantForm";
 import { hrefOf } from "./route";
 import { t } from "./i18n";
@@ -129,6 +130,12 @@ function MarketBody(props: {
               <span className="price-value mono">{ada(r.listing.priceLovelace)}</span>
               <span className="price-unit">{ADA_TICKER}</span>
               <span className="price-fee">{t("market.fee", { fee: bpsPercent(r.listing.maxFeeBps) })}</span>
+              {r.value && (
+                <span className={r.value.kind === "ada" && r.value.discountBps >= 10 ? "price-worth price-worth--below" : "price-worth"}>
+                  {valueHeadline(r.value, ADA_TICKER)}
+                </span>
+              )}
+              {r.value && <span className="price-fee">{unlockLine(r.value)}</span>}
             </p>
           }
         />
@@ -154,6 +161,7 @@ function BuyAction(props: {
     props.run({
       title: t("buy.txTitle", { id: short(row.name, 6), price: `${ada(row.listing.priceLovelace)} ${ADA_TICKER}` }),
       build: () => actions.buy({ utxo: row.utxo, listing: row.listing }),
+      lead: row.value ? `${valueHeadline(row.value, ADA_TICKER)}. ${unlockLine(row.value)}.` : undefined,
       note: feeNote(row, props.feeBps),
     });
   };

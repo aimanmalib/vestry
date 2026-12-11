@@ -10,6 +10,7 @@ import {
   decodeSettings,
   findSettingsUtxo,
   hasBundledBlueprint,
+  listingValue,
   marketScripts,
   positionHealth,
   positionScripts,
@@ -17,6 +18,7 @@ import {
   tagAddress,
   type GrantReport,
   type Listing,
+  type ListingValue,
   type PositionReport,
   type SettingsDeployment,
   type SettingsRef,
@@ -104,6 +106,8 @@ export type MarketRow = {
   schedule: Schedule | null;
   /** Does the grant still hold the listing's minimum backing? */
   backed: boolean;
+  /** The price against what the grant holds, or null when it cannot be stated. */
+  value: ListingValue | null;
 };
 
 export type PositionRow = {
@@ -167,6 +171,7 @@ export async function readMarket(
         health,
         schedule: scheduleOf(health.best, now),
         backed: health.best !== null && coversBacking(health.best.utxo, listing.minBacking),
+        value: listingValue(health.best, listing.priceLovelace, now),
       };
     }),
   );

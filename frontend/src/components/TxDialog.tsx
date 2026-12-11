@@ -16,6 +16,8 @@ export type TxRequest = {
   /** What the holder is doing, as a sentence: "Claim from 3f2a…c901". */
   title: string;
   build: () => Promise<BuiltTx>;
+  /** A sentence shown above the preview: what the holder gets for it. */
+  lead?: string;
   /** A sentence shown under the preview, for what the outputs alone do not say. */
   note?: string;
 };
@@ -191,6 +193,7 @@ export function TxProvider(props: {
           </p>
         )}
 
+        {preview && request?.lead && <p className="tx-lead">{request.lead}</p>}
         {preview && <PreviewBody preview={preview} />}
         {preview && request?.note && <p className="tx-facts small">{request.note}</p>}
 

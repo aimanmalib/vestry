@@ -25,7 +25,11 @@ test("layout of every page and the review dialog", async ({ page }, info) => {
     for (const route of ["", "positions", "create", "campaign", "security"]) {
       await page.evaluate((r) => (window.location.hash = `#/${r}`), route);
       await expect(page.locator("main h1, main h2").first()).toBeVisible();
-      if (route === "") await expect(page.locator(".line").first()).toBeVisible();
+      if (route === "") {
+        await expect(page.locator(".line").first()).toBeVisible();
+        // Each backed listing states its price against the grant and the time left to unlock.
+        await expect(page.locator(".price-worth").first()).toHaveText(/(below|above|at) the .+ in the grant|per /);
+      }
       if (route === "campaign") await expect(page.locator(".campaign-row").first()).toBeVisible();
       if (route === "security") await expect(page.getByText("Pending change")).toBeVisible();
       await noSideScroll(page);
@@ -40,6 +44,7 @@ test("layout of every page and the review dialog", async ({ page }, info) => {
   await buy.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "Sign in wallet" })).toBeVisible();
+  await expect(dialog.locator(".tx-lead")).toHaveText(/in the grant|per /);
   await noSideScroll(page);
   await shot("light-review");
   await dialog.getByRole("button", { name: "Cancel" }).click();

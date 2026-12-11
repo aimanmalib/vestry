@@ -33,7 +33,7 @@ A vesting grant pays one fixed beneficiary. Someone who holds a grant and needs 
 
 1. **Create.** A locker funds a Linear Vesting grant. The beneficiary is not a wallet. It is the `position_holder` script, and the grant is tagged with the name of its position NFT.
 2. **Claim.** Whoever holds the NFT claims what has vested. The vesting contract and its schedule stay as the locker set them.
-3. **Sell.** The holder lists the NFT at a fixed price in ADA. A buyer pays the seller and the market fee in one transaction and gets the NFT. From then on the buyer claims.
+3. **Sell.** The holder lists the NFT at a fixed price in ADA. A buyer pays the seller and the market fee in one transaction and gets the NFT. From then on the buyer claims. Each listing shows its price against what the grant still holds (for example "14% below the 500 tADA in the grant", or a price per token for a token grant) and how long the rest takes to unlock.
 4. **Campaigns.** A project creates many grants from a CSV of `address,amount` and gets a report of what was claimed and what is listed, read from the chain.
 
 ## Hackathon requirements
@@ -111,9 +111,9 @@ just -f off-chain/Justfile set-fee 100     # market fee in basis points, capped 
 | Suite | Tests |
 | --- | --- |
 | Aiken, `on-chain/` | 97 (94 unit, 3 property) |
-| Off-chain unit, `off-chain/` | 72 |
+| Off-chain unit, `off-chain/` | 79 |
 | Off-chain on a Yaci devnet | 16 |
-| Web app, `frontend/` | 66 |
+| Web app, `frontend/` | 70 |
 
 CI runs all four suites on every push with a real Yaci devnet and `CARDANO_INIT_REQUIRE_DEVNET=1`, so a skipped devnet fails the run.
 

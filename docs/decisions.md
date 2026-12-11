@@ -474,3 +474,18 @@ validation logic is duplicated in the frontend.
   and no cost has been invented for the slide.
 - Slide 7 says "Deploying to preprod" until the preprod deployment exists;
   the deck is regenerated then with addresses.
+
+## D24 — Listing value: discount against the grant, per-unit price for tokens (2026-12-11)
+
+- Buying a position moves the whole grant UTxO to the buyer. A listing's
+  value is therefore everything the grant holds of its vested assets, claimable
+  now or later, not only the part still locked.
+- `listingValue` (`off-chain/src/listing-value.ts`) is pure. An ada grant gets
+  `discountBps = (value - price) / value`, truncated toward zero so a discount
+  is never overstated; a negative number is a premium. A grant that vests a
+  token gets a price per token unit instead, since a token has no ada price
+  on chain.
+- Time left = `endTime - now` (chain time), shown in whole days rounded up,
+  "Fully unlocked" at 0.
+- The market row and the Buy review show it. Text is in
+  `frontend/src/i18n/en.json` (`value.*`).
