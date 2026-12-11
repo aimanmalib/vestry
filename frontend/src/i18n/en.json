@@ -110,7 +110,7 @@
   "tx.payee.treasury": "Market fee to treasury",
   "tx.payee.position": "Position NFT",
   "tx.payee.other": "Other address",
-  "tx.facts": "Script checks: {scripts}. Inputs read without spending: {refs}. Nothing moves until you sign in your wallet.",
+  "tx.facts": "Script checks run: {scripts}; inputs only read: {refs}. Nothing moves until you sign in your wallet.",
   "tx.sign": "Sign in wallet",
   "tx.cancel": "Cancel",
   "tx.signing": "Waiting for your wallet to sign",

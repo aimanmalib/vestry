@@ -23,5 +23,11 @@ test: _install
 dev: _install
     npm run dev
 
+# Browser tests (Playwright: Chromium, WebKit iPhone 13, 320 px) with a test
+# CIP-30 wallet, against a running devnet (just -f ../devnet/Justfile dev).
+# Seeds the devnet, builds the app for it into dist-e2e/ and serves it.
+e2e *args: _install
+    @bash e2e/run.sh {{args}}
+
 clean:
-    @rm -rf node_modules dist
+    @rm -rf node_modules dist dist-e2e test-results
