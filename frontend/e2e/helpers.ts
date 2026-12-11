@@ -1,13 +1,20 @@
 import { expect, type Page } from "@playwright/test";
+import { type MeshWallet, YaciProvider } from "@meshsdk/core";
+import { chainTime, devnetNetwork, PositionContract } from "vestry-off-chain";
+import { waitForTx } from "vestry-off-chain/node";
 
 import { fundedWallet, installTestWallet, TEST_WALLET_NAME } from "./testWallet";
 
 export const INDEXER_URL = (process.env.INDEXER_URL ?? "").trim();
 export const ADMIN_URL = (process.env.YACI_ADMIN_URL ?? "http://localhost:10000").trim();
 
-/** A funded test wallet installed in `page`, connected through the header button. */
-export async function connect(page: Page, path: string) {
+/**
+ * A funded test wallet installed in `page`, connected through the header
+ * button. `prepare` runs with the wallet before the page loads.
+ */
+export async function connect(page: Page, path: string, prepare?: (wallet: MeshWallet, address: string) => Promise<void>) {
   const { wallet, address } = await fundedWallet(INDEXER_URL, ADMIN_URL);
+  if (prepare) await prepare(wallet, address);
   const test = await installTestWallet(page, wallet, address);
   await page.goto(path);
   await page.getByRole("button", { name: "Connect wallet" }).click();
@@ -61,4 +68,31 @@ export async function noSideScroll(page: Page) {
     return out;
   });
   expect(over).toEqual([]);
+}
+
+/**
+ * Lock `lovelace` in a grant that has already fully vested, its position NFT
+ * held by `wallet`: one Claim takes everything, after which the position can
+ * be closed. Built and signed in the test process, not through the app.
+ */
+export async function endedGrant(wallet: MeshWallet, address: string, lovelace: bigint): Promise<string> {
+  const provider = new YaciProvider(INDEXER_URL, ADMIN_URL);
+  const positions = new PositionContract({ provider, wallet, network: await devnetNetwork(provider) });
+  const now = await chainTime(provider);
+  const grant = await positions.createGrant({
+    vesting: [{ policyId: "", assetName: "", total: lovelace }],
+    startTime: now - 3 * 60_000,
+    endTime: now - 60_000,
+    recoveryTime: now + 30 * 86_400_000,
+  });
+  await grant.built.sign();
+  await grant.built.submit();
+  await waitForTx(provider, grant.built.txHash, address);
+  // The wallet answers from its own view of the chain, which can lag the
+  // indexer: wait until it reports the NFT before the page asks for it.
+  for (let i = 0; !(await wallet.getBalance()).some((a) => a.unit === grant.unit); i++) {
+    if (i >= 90) throw new Error(`the wallet does not report position ${grant.name}`);
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  return grant.name;
 }

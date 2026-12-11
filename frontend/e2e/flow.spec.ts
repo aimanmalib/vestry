@@ -1,10 +1,11 @@
 // Every write through the UI, on a devnet, with a test CIP-30 wallet:
 // mint the demo token, create a grant, decline once, claim, list, cancel, buy,
-// then list the bought position again.
+// then list the bought position again. A second test claims a finished grant
+// in full and closes its position.
 
 import { expect, test } from "@playwright/test";
 
-import { connect, INDEXER_URL, reviewed, signAndLand } from "./helpers";
+import { connect, endedGrant, INDEXER_URL, reviewed, signAndLand } from "./helpers";
 
 test.skip(!INDEXER_URL, "needs a running devnet (INDEXER_URL)");
 
@@ -60,7 +61,8 @@ test("flow: mint, create, decline, claim, list, cancel, buy", async ({ page }, i
   const buy = page.locator(".line").getByRole("button", { name: "Buy", exact: true }).and(page.locator(":enabled")).first();
   await buy.click();
   await expect(dialog.getByText("Seller", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("Market fee to treasury")).toBeVisible();
+  await expect(dialog.getByText("Paid to treasury")).toBeVisible();
+  await expect(dialog.getByText(/^The market fee is [\d.,]+ tADA \(1%\)\./)).toBeVisible();
   hashes.buy = await signAndLand(page);
   await page.getByRole("link", { name: "Positions", exact: true }).click();
   await expect(page.locator(".line")).toHaveCount(2);
@@ -75,4 +77,33 @@ test("flow: mint, create, decline, claim, list, cancel, buy", async ({ page }, i
   for (const [k, h] of Object.entries(hashes)) expect(h, k).toMatch(/^[0-9a-f]{10}…[0-9a-f]{10}$/);
   await info.attach("tx-hashes", { body: JSON.stringify(hashes), contentType: "application/json" });
   console.log(`${info.project.name} tx: ${JSON.stringify(hashes)}`);
+});
+
+test("close: claim a finished grant in full, then close its position", async ({ page }, info) => {
+  const hashes: Record<string, string> = {};
+  let name = "";
+  await connect(page, "/#/positions", async (wallet, address) => {
+    name = await endedGrant(wallet, address, 20_000_000n);
+  });
+  const dialog = page.getByRole("dialog");
+  const row = page.locator(".line").first();
+
+  // Everything has unlocked: Claim takes the whole grant, so no Close yet.
+  await expect(row.getByRole("button", { name: "Claim" })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Close position" })).toHaveCount(0);
+  await row.getByRole("button", { name: "Claim" }).click();
+  await expect(dialog.getByText(/^\+[\d.,]+ tADA$/)).toBeVisible();
+  hashes.claim = await signAndLand(page);
+
+  // The grant is gone: the position offers Close, which burns the NFT.
+  await expect(row.getByRole("button", { name: "Close position" })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Claim" })).toHaveCount(0);
+  await row.getByRole("button", { name: "Close position" }).click();
+  await reviewed(page);
+  hashes.close = await signAndLand(page);
+  await expect(page.locator(".line")).toHaveCount(0);
+
+  for (const [k, h] of Object.entries(hashes)) expect(h, k).toMatch(/^[0-9a-f]{10}…[0-9a-f]{10}$/);
+  await info.attach("tx-hashes", { body: JSON.stringify({ name, ...hashes }), contentType: "application/json" });
+  console.log(`${info.project.name} close tx: ${JSON.stringify(hashes)}`);
 });

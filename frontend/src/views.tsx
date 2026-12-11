@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { Params } from "vestry-off-chain";
 
 import type { Actions } from "./actions";
+import { buyBlocked, buyFee, positionButtons } from "./buy";
 import type { MarketRow, PositionRow, ProtocolAddresses } from "./chain";
 import { ADA_TICKER, PositionLine } from "./components/PositionLine";
 import { LoadError, Notice, Reading } from "./components/States";
@@ -73,7 +74,7 @@ export function MarketView(props: {
           <h2 id="market-title">{t("market.title")}</h2>
           {data && <p className="list-meta">{t("market.count", { count: rows.length })}</p>}
         </header>
-        <MarketBody {...props} rows={rows} hasData={data !== undefined} paused={props.settings?.paused ?? false} />
+        <MarketBody {...props} rows={rows} hasData={data !== undefined} paused={props.settings?.paused ?? false} feeBps={props.settings?.marketFeeBps ?? null} />
       </section>
     </>
   );
@@ -87,6 +88,7 @@ function MarketBody(props: {
   rows: MarketRow[];
   hasData: boolean;
   paused: boolean;
+  feeBps: number | null;
   actions: Actions | null;
   wallet: WalletSession | null;
 }) {
@@ -117,7 +119,7 @@ function MarketBody(props: {
               {!r.backed && <strong className="warn"> {t("market.backingShort")}</strong>}
             </p>
           }
-          actions={<BuyAction row={r} paused={props.paused} actions={props.actions} wallet={props.wallet} busy={tx.busy} run={tx.run} />}
+          actions={<BuyAction row={r} paused={props.paused} feeBps={props.feeBps} actions={props.actions} wallet={props.wallet} busy={tx.busy} run={tx.run} />}
           trailing={
             <p className="price">
               <span className="price-value mono">{ada(r.listing.priceLovelace)}</span>
@@ -134,27 +136,21 @@ function MarketBody(props: {
 function BuyAction(props: {
   row: MarketRow;
   paused: boolean;
+  feeBps: number | null;
   actions: Actions | null;
   wallet: WalletSession | null;
   busy: boolean;
   run: ReturnType<typeof useTx>["run"];
 }) {
   const { row, actions, wallet } = props;
-  const own = wallet?.addresses.includes(row.listing.sellerPayout) ?? false;
-  const why = !wallet
-    ? t("buy.needWallet")
-    : own
-      ? t("buy.own")
-      : props.paused
-        ? t("buy.paused")
-        : row.health.status !== "Healthy" || !row.backed
-          ? t("buy.unhealthy")
-          : null;
+  const blocked = buyBlocked(row, { walletAddresses: wallet?.addresses ?? null, paused: props.paused });
+  const why = blocked ? t(blocked) : null;
   const buy = () => {
     if (!actions) return;
     props.run({
       title: t("buy.txTitle", { id: short(row.name, 6), price: `${ada(row.listing.priceLovelace)} ${ADA_TICKER}` }),
       build: () => actions.buy({ utxo: row.utxo, listing: row.listing }),
+      note: feeNote(row, props.feeBps),
     });
   };
   return (
@@ -165,6 +161,12 @@ function BuyAction(props: {
       {why && <span className="action-note">{why}</span>}
     </>
   );
+}
+
+function feeNote(row: MarketRow, feeBps: number | null): string | undefined {
+  if (feeBps === null) return undefined;
+  const { fee, rateBps } = buyFee(row.listing.priceLovelace, row.listing.maxFeeBps, feeBps);
+  return t("buy.feeNote", { fee: `${ada(fee)} ${ADA_TICKER}`, pct: bpsPercent(rateBps) });
 }
 
 function ListForm(props: { name: string; actions: Actions; busy: boolean; run: ReturnType<typeof useTx>["run"]; onClose: () => void }) {
@@ -220,9 +222,7 @@ function PositionActions(props: { row: PositionRow; actions: Actions | null }) {
   const [listing, setListing] = useState(false);
   const { row, actions } = props;
   if (!actions) return null;
-  const claimable = row.health.best?.claimable.some((c) => c.total > 0n) ?? false;
-  const listed = row.listing !== null && row.listingUtxo !== null;
-  const empty = row.health.best === null && !listed;
+  const { claimable, listed, empty, listable } = positionButtons(row);
   const id = short(row.name, 6);
   if (listing) return <ListForm name={row.name} actions={actions} busy={tx.busy} run={tx.run} onClose={() => setListing(false)} />;
   return (
@@ -237,7 +237,7 @@ function PositionActions(props: { row: PositionRow; actions: Actions | null }) {
           {t("claim.action")}
         </button>
       )}
-      {!listed && !empty && row.health.status === "Healthy" && (
+      {listable && (
         <button type="button" className="btn btn--ghost btn--small" disabled={tx.busy} onClick={() => setListing(true)}>
           {t("list.action")}
         </button>
