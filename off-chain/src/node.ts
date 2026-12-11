@@ -3,12 +3,12 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { config as loadDotenv } from "dotenv";
 import {
   BlockfrostProvider,
-  customNetwork,
   MeshWallet,
   type NetworkInput,
   YaciProvider,
 } from "@meshsdk/core";
 
+import { devnetNetwork } from "./network.js";
 import { chainTime, ProtocolSettings, type SettingsDeployment } from "./settings.js";
 
 // Node-only helpers: reading configuration from the environment, persisting the
@@ -118,42 +118,15 @@ export function createProvider(config: ProviderConfig): ChainProvider {
 }
 
 /**
- * The network to build for. A public network is known by name. A local
- * devnet is described as a `customNetwork` with its own slot clock (it
- * restarts with a new genesis): its slot length and epoch length from the
- * indexer's `/genesis` when it serves one (else 1 s slots), and its start from
- * the latest block's time and slot.
+ * The network to build for. A public network is known by name; a local
+ * devnet gets its own slot clock (see `devnetNetwork`).
  */
 export async function resolveNetwork(
   env: VestryEnv,
   provider: ChainProvider,
 ): Promise<NetworkInput> {
   if (env.provider.kind !== "yaci") return env.network;
-
-  let slotLengthMs = 1000;
-  let epochLength = 432000;
-  let magic: number | undefined;
-  try {
-    const genesis = await provider.get("genesis");
-    if (Number(genesis?.slot_length) > 0) slotLengthMs = Number(genesis.slot_length) * 1000;
-    if (Number(genesis?.epoch_length) > 0) epochLength = Number(genesis.epoch_length);
-    if (Number.isSafeInteger(genesis?.network_magic)) magic = genesis.network_magic;
-  } catch {
-    // No genesis endpoint (Yaci Store): keep the devnet default of 1 s slots.
-  }
-  const block = await provider.get("blocks/latest");
-  const slot = Number(block?.slot);
-  const time = Number(block?.time);
-  if (!Number.isFinite(slot) || !Number.isFinite(time)) {
-    throw new Error("The devnet returned no latest block to derive its slot timing");
-  }
-  return customNetwork({
-    name: "devnet",
-    magic,
-    systemStart: time * 1000 - slot * slotLengthMs,
-    slotLengthMs,
-    epochLength,
-  });
+  return devnetNetwork(provider);
 }
 
 /**

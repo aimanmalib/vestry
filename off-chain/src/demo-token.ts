@@ -10,6 +10,7 @@ import {
   type TxWallet,
 } from "@meshsdk/core";
 
+import { walletChangeAddress } from "./address.js";
 import type { ContractProvider } from "./contract.js";
 
 // Demo token for trying Vestry on a test network without asking anyone for
@@ -46,7 +47,7 @@ export function demoTokenAsset(keyHash: string, total: bigint, tokenName = DEMO_
 
 /** Payment key hash of a wallet's change address: the key its demo policy names. */
 export async function walletPaymentKeyHash(wallet: TxWallet): Promise<string> {
-  const hash = deserializeAddress(await wallet.getChangeAddress()).pubKeyHash;
+  const hash = deserializeAddress(await walletChangeAddress(wallet)).pubKeyHash;
   if (!hash) throw new Error("The wallet's change address has no key payment part");
   return hash;
 }

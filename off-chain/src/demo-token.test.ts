@@ -7,6 +7,7 @@ import {
   demoTokenPolicyId,
   demoTokenScript,
   demoTokenUnit,
+  walletPaymentKeyHash,
 } from "./demo-token.js";
 
 const KEY_A = "a".repeat(56);
@@ -36,5 +37,18 @@ describe("demo token policy", () => {
 
   it("rejects a malformed key hash", () => {
     expect(() => demoTokenScript("abc")).toThrow(/28-byte/);
+  });
+});
+
+describe("walletPaymentKeyHash", () => {
+  it("reads the key from a CIP-30 wallet, which answers its change address in hex", async () => {
+    const { MeshWallet, deserializeAddress } = await import("@meshsdk/core");
+    const brewed = MeshWallet.brew();
+    const words = Array.isArray(brewed) ? brewed : String(brewed).split(" ");
+    const w = new MeshWallet({ networkId: 0, key: { type: "mnemonic", words } });
+    await w.init();
+    const expected = deserializeAddress(await w.getChangeAddress()).pubKeyHash;
+    const hex = await w.getChangeAddressHex();
+    expect(await walletPaymentKeyHash({ getChangeAddress: async () => hex } as never)).toBe(expected);
   });
 });

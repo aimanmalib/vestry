@@ -32,6 +32,7 @@ import {
 } from "@contracts-library/meshjs";
 import blake from "blakejs";
 
+import { walletChangeAddress } from "./address.js";
 import { bundledBlueprint } from "./blueprint.generated.js";
 import { findValidator, type ContractProvider, LANGUAGE_VERSION } from "./contract.js";
 import {
@@ -225,7 +226,7 @@ export class PositionContract {
     assertLockValue(datum, lockAssets, { minLovelace: GRANT_MIN_LOVELACE });
 
     const address = this.tagAddress(name);
-    const recipient = terms.recipient ?? (await this.wallet.getChangeAddress());
+    const recipient = terms.recipient ?? (await walletChangeAddress(this.wallet));
     const built = await this.builder.build(
       [
         spend.pubKey({ utxo: seed, label: "seed" }),
@@ -344,7 +345,7 @@ export class PositionContract {
 
 /** Payment key hash of a wallet's change address. */
 async function walletKeyHash(wallet: TxWallet): Promise<string> {
-  const hash = deserializeAddress(await wallet.getChangeAddress()).pubKeyHash;
+  const hash = deserializeAddress(await walletChangeAddress(wallet)).pubKeyHash;
   if (!hash) throw new Error("The wallet's change address has no key payment part");
   return hash;
 }
