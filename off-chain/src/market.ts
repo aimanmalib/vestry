@@ -52,8 +52,9 @@ import { addressData, chainTime, decodeSettings } from "./settings.js";
 //   • buy    — pay the seller and the treasury, each output tagged with the
 //              listing's own OutputReference; reference the Settings UTxO and
 //              the grant that backs the NFT. The tx is valid until now +
-//              BUY_TTL_MS, and the grant's recovery_time must leave the buyer
-//              window after max(end_time, that bound) (I9). The builder
+//              buyTtlMs (10 min; 2 min on a devnet), and the grant's
+//              recovery_time must leave the buyer window after
+//              max(end_time, that bound) (I9). The builder
 //              refuses positions whose health is not Healthy.
 //   • cancel — the seller takes the NFT back. Works while paused.
 //
@@ -65,6 +66,18 @@ const BPS = 10_000n;
 
 /** How long a built Buy stays valid: 10 minutes (its validity upper bound). */
 export const BUY_TTL_MS = 10 * 60 * 1000;
+
+/**
+ * Buy validity on a custom network (a local devnet): 2 minutes. A devnet's
+ * stability window is short (Yaci: k = 100, f = 1, so 300 s), and the ledger
+ * refuses a script transaction whose upper bound lies past it.
+ */
+export const CUSTOM_NETWORK_BUY_TTL_MS = 2 * 60 * 1000;
+
+/** The Buy validity for `network`: a named public network or a custom one. */
+export function buyTtlFor(network: NetworkInput): number {
+  return typeof network === "string" ? BUY_TTL_MS : CUSTOM_NETWORK_BUY_TTL_MS;
+}
 
 /** A minimum quantity of one asset the backing grant must hold. */
 export type Backing = { policyId: string; assetName: string; quantity: bigint };
@@ -289,6 +302,8 @@ export type MarketContractInput = {
   recoveryWarningMs?: number;
   /** The market script's buyer window, in ms. Default `DEFAULT_BUYER_WINDOW_MS`. */
   buyerWindowMs?: number;
+  /** How long a built Buy stays valid, in ms. Default `buyTtlFor(network)`. */
+  buyTtlMs?: number;
 };
 
 export class MarketContract {
@@ -300,8 +315,10 @@ export class MarketContract {
   private readonly builder: TxBuilder;
   private readonly recoveryWarningMs: number | undefined;
   readonly buyerWindowMs: number;
+  readonly buyTtlMs: number;
 
   constructor(input: MarketContractInput) {
+    this.buyTtlMs = input.buyTtlMs ?? buyTtlFor(input.network);
     this.buyerWindowMs = input.buyerWindowMs ?? DEFAULT_BUYER_WINDOW_MS;
     this.recoveryWarningMs = input.recoveryWarningMs;
     this.provider = input.provider;
@@ -439,7 +456,7 @@ export class MarketContract {
 
     // The latest time this purchase can land; the script checks the grant
     // still leaves the buyer window after it (I9).
-    const until = (await chainTime(this.provider)) + BUY_TTL_MS;
+    const until = (await chainTime(this.provider)) + this.buyTtlMs;
     const datum = decodeGrantDatum(grant);
     if (
       !options.force &&

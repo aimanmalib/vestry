@@ -429,7 +429,9 @@ validation logic is duplicated in the frontend.
   override; a deployment record may carry `market.buyerWindowMs`, which the
   web app passes to the script.
 - The Buy builder sets the upper bound to chain time + `BUY_TTL_MS`
-  (10 minutes) and refuses, unless forced, a grant that would fail the rule.
+  (10 minutes; 2 minutes on a custom network such as the Yaci devnet, where
+  k = 100 and f = 1 put the ledger's time horizon 300 s ahead and a later
+  bound is refused) and refuses, unless forced, a grant that would fail the rule.
 - The parameter changes the market script hash and address. Listings made at
   the old address are not seen by this build. Nothing was deployed on preprod
   before this change.

@@ -6,6 +6,9 @@ import { hasBundledBlueprint } from "./contract.js";
 import {
   backingAt,
   buyAmounts,
+  BUY_TTL_MS,
+  buyTtlFor,
+  CUSTOM_NETWORK_BUY_TTL_MS,
   coversBacking,
   decodeListing,
   effectiveFeeBps,
@@ -140,6 +143,17 @@ describe("backing", () => {
     expect(coversBacking(grantUtxo(60_000_000n), min)).toBe(true);
     expect(coversBacking(grantUtxo(59_999_999n), min)).toBe(false);
     expect(coversBacking(grantUtxo(1n), [])).toBe(true);
+  });
+});
+
+describe("buy validity", () => {
+  it("is 10 minutes on a public network and 2 on a custom one", () => {
+    expect(buyTtlFor("preprod")).toBe(BUY_TTL_MS);
+    expect(BUY_TTL_MS).toBe(10 * 60_000);
+    const devnet = { systemStart: T0, slotLengthMs: 1000, epochLength: 600 } as never;
+    expect(buyTtlFor(devnet)).toBe(CUSTOM_NETWORK_BUY_TTL_MS);
+    // Inside a Yaci devnet's 300 s stability window.
+    expect(CUSTOM_NETWORK_BUY_TTL_MS).toBeLessThan(300_000);
   });
 });
 

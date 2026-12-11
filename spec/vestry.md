@@ -105,7 +105,8 @@ recover the grant. It is a script parameter (off-chain default
 `DEFAULT_BUYER_WINDOW_MS`, 7 days), so it is part of the market address and
 is recorded in `deployments/<network>.json` as `market.buyerWindowMs`. The
 off-chain Buy builder sets the upper bound to chain time + `BUY_TTL_MS`
-(10 minutes).
+(10 minutes; 2 minutes on a custom network such as a local devnet, whose
+300 s stability window the ledger will not translate a bound beyond).
 
 ### Reused unchanged
 
