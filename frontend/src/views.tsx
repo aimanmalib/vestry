@@ -6,6 +6,7 @@ import type { Params } from "vestry-off-chain";
 import type { Actions } from "./actions";
 import { buyBlocked, buyFee, positionButtons } from "./buy";
 import type { MarketRow, PositionRow, ProtocolAddresses } from "./chain";
+import { Guarantees, HowItWorks } from "./components/Explainer";
 import { ADA_TICKER, PositionLine } from "./components/PositionLine";
 import { LoadError, Notice, Reading } from "./components/States";
 import { useTx } from "./components/TxDialog";
@@ -76,6 +77,9 @@ export function MarketView(props: {
         </header>
         <MarketBody {...props} rows={rows} hasData={data !== undefined} paused={props.settings?.paused ?? false} feeBps={props.settings?.marketFeeBps ?? null} />
       </section>
+
+      <HowItWorks />
+      <Guarantees />
     </>
   );
 }

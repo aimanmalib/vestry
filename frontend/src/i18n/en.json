@@ -237,5 +237,16 @@
   "campaign.noPosition": "Not created yet",
   "campaign.status.pending": "Not created",
   "campaign.status.closed": "Closed",
-  "campaign.listed": "Listed for sale"
+  "campaign.listed": "Listed for sale",
+  "how.title": "How it works",
+  "how.rampLabel": "A grant's schedule, {pct}% vested",
+  "how.create.title": "Create a grant",
+  "how.create.body": "A locker funds a Linear Vesting grant. Its beneficiary is the Vestry holder script, and a new position NFT is minted for it.",
+  "how.claim.title": "Claim as it vests",
+  "how.claim.body": "Whoever holds the NFT claims what has vested. The schedule stays exactly as the locker set it.",
+  "how.sell.title": "Sell the position",
+  "how.sell.body": "List the NFT at a fixed price in ADA. One transaction pays the seller and the fee and hands the NFT to the buyer, who claims from then on.",
+  "guarantee.title": "What the contracts guarantee",
+  "guarantee.lede": "The validators check these rules on chain, and each one has tests that try to break it.",
+  "guarantee.spec": "Read all nine rules in the specification"
 }

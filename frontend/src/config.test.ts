@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import en from "./i18n/en.json";
 import { NETWORK_DEFAULTS, resolveConfig, tokenUrl, txUrl } from "./config";
 
 describe("resolveConfig", () => {
@@ -30,5 +31,11 @@ describe("resolveConfig", () => {
     expect(c.provider.kind).toBe("yaci");
     expect(tokenUrl(c, "ab")).toBeNull();
     expect(txUrl(resolveConfig({}), "ff")).toBe(`${NETWORK_DEFAULTS.preprod.explorerUrl}/transaction/ff`);
+  });
+
+  it("summarises only invariants that have a rule sentence", () => {
+    const ids = resolveConfig({}).marketGuarantees;
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.filter((id) => !(`security.${id}.rule` in en))).toEqual([]);
   });
 });

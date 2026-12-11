@@ -24,6 +24,8 @@ export type AppConfig = {
   repoUrl: string;
   /** The protocol specification, linked from the footer. */
   specUrl: string;
+  /** Invariants (spec ids, lower case) summarised on the Market page. */
+  marketGuarantees: readonly Invariant[];
   /** Choices offered when creating a grant (ms). */
   grant: GrantPresets;
   /** tVEST minted by one press of "Mint demo token" (smallest units). */
@@ -40,6 +42,8 @@ export type GrantPresets = {
   /** Recovery time = end + this. */
   recoveryAfterEndMs: number;
 };
+
+export type Invariant = "i1" | "i2" | "i3" | "i4" | "i5" | "i6" | "i7" | "i8" | "i9";
 
 export type EnvInput = Partial<Record<string, string | undefined>>;
 
@@ -69,6 +73,7 @@ export const APP_DEFAULTS = {
   refreshMs: 30_000,
   repoUrl: "https://github.com/aimanmalib/vestry",
   specUrl: "https://github.com/aimanmalib/vestry/blob/master/spec/vestry.md",
+  marketGuarantees: ["i1", "i5", "i6", "i7", "i9"] as const,
   grant: {
     starts: [0, 10 * MINUTE, HOUR, DAY],
     durations: [10 * MINUTE, HOUR, DAY, 30 * DAY, 365 * DAY],

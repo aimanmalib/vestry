@@ -1346,3 +1346,86 @@ select.input {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ---- market explainer: how it works, guarantees ---- */
+
+.explain {
+  padding-top: var(--section);
+}
+
+.explain-title {
+  padding-bottom: calc(var(--u) * 2);
+  border-bottom: 2px solid var(--ink);
+  font-size: var(--h2);
+  letter-spacing: -0.025em;
+}
+
+.explain-lede {
+  max-width: 44em;
+  margin-top: calc(var(--u) * 2);
+  color: var(--muted);
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: calc(var(--u) * 5);
+}
+
+.step {
+  padding-top: calc(var(--u) * 3);
+}
+
+.step .ramp {
+  max-width: 220px;
+}
+
+.step h3 {
+  margin-top: calc(var(--u) * 2);
+  font-size: var(--h3);
+  letter-spacing: -0.015em;
+}
+
+.step p {
+  max-width: 34em;
+  margin-top: var(--u);
+  color: var(--muted);
+}
+
+.guarantees {
+  list-style: none;
+  margin: calc(var(--u) * 2) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  column-gap: calc(var(--u) * 5);
+}
+
+.guarantees li {
+  display: flex;
+  gap: var(--u);
+  padding-block: calc(var(--u) * 2);
+  border-top: 1px solid var(--rule);
+  font-weight: 620;
+}
+
+.guarantees .inv-id {
+  flex: none;
+}
+
+.explain-more {
+  margin-top: calc(var(--u) * 2);
+}
+
+@media (max-width: 720px) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .step .ramp {
+    max-width: 176px;
+  }
+}
