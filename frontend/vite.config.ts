@@ -58,6 +58,9 @@ export default defineConfig(({ mode }) => ({
   define: { __BUILD_SHA__: JSON.stringify(buildSha()) },
   // vestry-off-chain is linked from ../off-chain; use one copy of Mesh.
   resolve: { alias: shims, dedupe: ["@meshsdk/core", "@meshsdk/common", "@meshsdk/core-cst", "@meshsdk/provider", "@meshsdk/wallet"] },
+  // Pre-bundle the shims at startup. Found later, they make the dev server
+  // reload the page in the middle of its first load.
+  optimizeDeps: { include: Object.keys(shims) },
   // Deployment records live in ../deployments (read with import.meta.glob).
   server: { fs: { allow: [".."] } },
   build: { target: "es2022", sourcemap: false, chunkSizeWarningLimit: 6000 },
