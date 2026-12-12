@@ -514,3 +514,11 @@ validation logic is duplicated in the frontend.
 - Reference scripts are still not used: every preprod deployment transaction
   fit with inline scripts. Validators are frozen from this deployment on; a
   new validator is added alongside, never by changing these hashes.
+
+## D26 — License: Apache-2.0 (2026-12-13)
+
+The repository is licensed under the Apache License 2.0. `LICENSE` is the unmodified text from apache.org.
+
+- `cardano-init`, the ContractsLibrary and `contracts-library-aiken` are all Apache-2.0. Vestry builds on them.
+- `on-chain/aiken.toml` already declared `license = "Apache-2.0"` from the project template. The README said no license file existed, which contradicted it.
+- `off-chain/package.json` and `frontend/package.json` declare the same license.

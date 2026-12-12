@@ -1,6 +1,7 @@
 {
   "name": "vestry-off-chain",
   "version": "0.0.0",
+  "license": "Apache-2.0",
   "description": "Off-chain vestry bindings: positions, position health, market, campaigns and contracts-library Settings — importable as a library",
   "type": "module",
   "main": "./dist/index.js",

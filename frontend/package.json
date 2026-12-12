@@ -1,6 +1,7 @@
 {
   "name": "vestry-frontend",
   "version": "0.0.0",
+  "license": "Apache-2.0",
   "private": true,
   "description": "Vestry web app: the position market and your positions, read from chain with the vestry-off-chain library",
   "type": "module",

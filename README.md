@@ -178,4 +178,4 @@ Vestry menjadikan geran Linear Vesting ContractsLibrary sebagai NFT kedudukan. S
 
 ## License
 
-No license file has been added yet.
+Apache License 2.0. See [LICENSE](LICENSE). Vestry builds on `cardano-init` and the ContractsLibrary, which are both Apache-2.0.
