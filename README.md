@@ -10,7 +10,7 @@ Built in Malaysia by <a href="https://aimanmalib.com">Aiman Malib</a> · <a href
 
 Three validators, 97 Aiken tests and 16 off-chain tests on a local Yaci devnet run on every push to `master`.
 
-<p align="center"><img src="docs/images/screenshot-desktop.png" width="640" alt="Vestry market page on desktop"> <img src="docs/images/screenshot-mobile.png" width="180" alt="Vestry market page on iPhone"></p>
+<p align="center"><img src="docs/images/screenshot-desktop.png" width="640" alt="Vestry market on desktop with three preprod listings"> <img src="docs/images/screenshot-mobile.png" width="180" alt="Vestry preprod listings on iPhone"></p>
 
 The right to claim a grant is an NFT, and its holder can sell the unvested position on an on-chain market without changing the vesting schedule.
 
