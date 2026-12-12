@@ -6,7 +6,7 @@
 // Expected shape (extra fields are ignored):
 //   { "network": "preprod",
 //     "settings": { "seedUtxo": { "txHash": "…", "outputIndex": 0 },
-//                   "authKeyHash": "…", "applyDelay": 600000 },
+//                   "admin": "…", "applyDelay": 600000 },  // or "authKeyHash"
 //     "market": { "buyerWindowMs": 604800000 },        // optional
 //     "txs": { "settings": "<64 hex>", … } }           // optional
 // `market.buyerWindowMs` is the market script's buyer window; when absent the
@@ -34,7 +34,9 @@ export function parseDeployment(raw: unknown): Deployment | null {
   if (typeof r.network !== "string" || !s || !seed) return null;
   if (typeof seed.txHash !== "string" || !HEX(64).test(seed.txHash)) return null;
   if (!Number.isInteger(seed.outputIndex) || (seed.outputIndex as number) < 0) return null;
-  if (typeof s.authKeyHash !== "string" || !HEX(56).test(s.authKeyHash)) return null;
+  // `admin` is the committed name of the Settings key hash; `authKeyHash` the library's.
+  const admin = s.authKeyHash ?? s.admin;
+  if (typeof admin !== "string" || !HEX(56).test(admin)) return null;
   if (!Number.isInteger(s.applyDelay) || (s.applyDelay as number) < 0) return null;
   const m = r.market as Record<string, unknown> | undefined;
   if (m !== undefined && (!Number.isSafeInteger(m?.buyerWindowMs) || (m.buyerWindowMs as number) < 0)) return null;
@@ -42,7 +44,7 @@ export function parseDeployment(raw: unknown): Deployment | null {
     network: r.network,
     settings: {
       seedUtxo: { txHash: seed.txHash, outputIndex: seed.outputIndex as number },
-      authKeyHash: s.authKeyHash,
+      authKeyHash: admin,
       applyDelay: s.applyDelay as number,
     },
     ...(m !== undefined ? { market: { buyerWindowMs: m.buyerWindowMs as number } } : {}),

@@ -3,11 +3,13 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { config as loadDotenv } from "dotenv";
 import {
   BlockfrostProvider,
+  KoiosProvider,
   MeshWallet,
   type NetworkInput,
   YaciProvider,
 } from "@meshsdk/core";
 
+import { koiosProvider } from "./koios.js";
 import { devnetNetwork } from "./network.js";
 import { chainTime, ProtocolSettings, type SettingsDeployment } from "./settings.js";
 
@@ -31,13 +33,19 @@ const demeterUrl = (network: Network, apiKey: string) =>
 //   • INDEXER_URL set → a local devnet is up (e.g. Yaci DevKit). Use a
 //     YaciProvider against its Blockfrost-compatible API; no API key is
 //     needed, and the devnet's faucet (YACI_ADMIN_URL) can fund wallets.
-//   • INDEXER_URL absent → Demeter's Blockfrost-compatible API, which needs
-//     DEMETER_API_KEY.
-export type ChainProvider = BlockfrostProvider | YaciProvider;
+//   • INDEXER_URL absent, DEMETER_API_KEY set → Demeter's
+//     Blockfrost-compatible API.
+//   • Neither, on preview or preprod → public Koios (no key; KOIOS_URL
+//     overrides the endpoint). Mainnet has no keyless fallback.
+export type ChainProvider = BlockfrostProvider | KoiosProvider | YaciProvider;
 
 export type ProviderConfig =
   | { kind: "yaci"; url: string; adminUrl?: string }
-  | { kind: "blockfrost"; url: string };
+  | { kind: "blockfrost"; url: string }
+  | { kind: "koios"; url: string };
+
+/** The public Koios endpoint of a test network. */
+export const koiosUrl = (network: "preview" | "preprod") => `https://${network}.koios.rest/api/v1`;
 
 export type VestryEnv = {
   network: Network;
@@ -57,8 +65,8 @@ export type EnvResult =
  * already set in `process.env`.
  *
  * Connecting to a local devnet (INDEXER_URL set): requires MNEMONIC.
- * Connecting to Demeter (INDEXER_URL absent): requires DEMETER_API_KEY and
- * MNEMONIC. CARDANO_NETWORK is optional (preview | preprod | mainnet;
+ * Otherwise DEMETER_API_KEY selects Demeter; without it preview and preprod
+ * fall back to public Koios (KOIOS_URL overrides it). Requires MNEMONIC. CARDANO_NETWORK is optional (preview | preprod | mainnet;
  * default preview).
  */
 export function loadEnv(
@@ -83,11 +91,18 @@ export function loadEnv(
     provider = { kind: "yaci", url: indexerUrl, adminUrl: adminUrl || undefined };
   } else {
     const apiKey = (process.env.DEMETER_API_KEY ?? "").trim();
-    if (!apiKey) missing.push("DEMETER_API_KEY (or start a local devnet: INDEXER_URL)");
-    provider = {
-      kind: "blockfrost",
-      url: demeterUrl(network in NETWORK_IDS ? network : "preview", apiKey),
-    };
+    const koios = (process.env.KOIOS_URL ?? "").trim().replace(/\/+$/, "");
+    if (apiKey) {
+      provider = {
+        kind: "blockfrost",
+        url: demeterUrl(network in NETWORK_IDS ? network : "preview", apiKey),
+      };
+    } else if (koios || network === "preview" || network === "preprod") {
+      provider = { kind: "koios", url: koios || koiosUrl(network as "preview" | "preprod") };
+    } else {
+      missing.push("DEMETER_API_KEY or KOIOS_URL (or start a local devnet: INDEXER_URL)");
+      provider = { kind: "blockfrost", url: demeterUrl("preview", "") };
+    }
   }
 
   // A signing wallet is needed in both modes.
@@ -113,6 +128,7 @@ export function createProvider(config: ProviderConfig): ChainProvider {
       ? new YaciProvider(config.url, config.adminUrl)
       : new YaciProvider(config.url);
   }
+  if (config.kind === "koios") return koiosProvider(config.url);
   // A URL (not a project id) selects Mesh's custom-endpoint mode.
   return new BlockfrostProvider(config.url);
 }

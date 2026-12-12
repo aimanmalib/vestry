@@ -72,14 +72,26 @@ Seven more tests cover the Settings datum and four cover the validator entry poi
 
 | Item | Value |
 | --- | --- |
-| `position_mint` policy ID | pending |
-| `position_holder` script hash | pending |
-| `market` script address | pending |
-| Settings script address and NFT policy ID | pending |
-| Linear Vesting script hash (ContractsLibrary) | pending |
-| Deployment transactions | pending |
+| `position_mint` policy ID | [`5d683725862b9a22833c96e63489a17a228656a2efaae265cfb3507d`](https://preprod.cardanoscan.io/tokenPolicy/5d683725862b9a22833c96e63489a17a228656a2efaae265cfb3507d) |
+| `position_holder` script hash | `1493b4b726a072281ad9b0d57dea5d9f4f13a3666a5c92efd9d70117` |
+| `market` script hash | `af6276de9851d29b8c2f95893b6eb886512408981c99a2ab0cecee4f` |
+| `market` script address | [`addr_test1wzhkyak7npga9xuv972cjwmwhzr9zfqgnqwfng4tpnkwunc8ll8kv`](https://preprod.cardanoscan.io/address/addr_test1wzhkyak7npga9xuv972cjwmwhzr9zfqgnqwfng4tpnkwunc8ll8kv) |
+| `market` buyer window | 604800000 ms |
+| Settings script address | [`addr_test1wrqvmkqs55m659ttnlsdmyqyrga8wh5zuhsj2pzhpty9wncjt6lcf`](https://preprod.cardanoscan.io/address/addr_test1wrqvmkqs55m659ttnlsdmyqyrga8wh5zuhsj2pzhpty9wncjt6lcf) |
+| Settings NFT policy ID | `c0cdd810a537aa156b9fe0dd90041a3a775e82e5e12504570ac8574f` |
+| Settings apply delay | 600000 ms |
+| Market fee | 100 bps |
+| Treasury | [`addr_test1qrh9fu0cmzapfhwadg4ekklqhcv8a7ygvkj6x2p5gh6s95v6v7g4qyrx4qdttzpz8zrxk5926hyax0pdl4q8yqapwrzqmhzd59`](https://preprod.cardanoscan.io/address/addr_test1qrh9fu0cmzapfhwadg4ekklqhcv8a7ygvkj6x2p5gh6s95v6v7g4qyrx4qdttzpz8zrxk5926hyax0pdl4q8yqapwrzqmhzd59) |
+| Linear Vesting script hash (ContractsLibrary) | `22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1` |
+| Deployment transactions | settings [b85bda819c…](https://preprod.cardanoscan.io/transaction/b85bda819c3ba400355638e01c8e46a2720b875e8da33cbd79b452cf512c8d62)<br>holder [68cd109b85…](https://preprod.cardanoscan.io/transaction/68cd109b850e8ad70e6496649f8aaeb85a4a1334001f3416cfbc94f1ac9f3348)<br>demoMint [7754c525f7…](https://preprod.cardanoscan.io/transaction/7754c525f7314c1984f2b766a3e2ab4064a12e89af8bda371897bf1f63fe35dd)<br>grant-quarter [b47aebca08…](https://preprod.cardanoscan.io/transaction/b47aebca08429804632ef6abc19f5c157b5649533228c223fd07ce97ed2272ab)<br>grant-half-tvest [cf9316ec2f…](https://preprod.cardanoscan.io/transaction/cf9316ec2f575662346a74cc5c936dbdc9b7b86169149eb2ae10eb7cff6e3a73)<br>grant-not-started [7829b08d1a…](https://preprod.cardanoscan.io/transaction/7829b08d1a5a0bceb2572b3b040f74547a444e069c3ee385a774dfef9f9f33dc)<br>grant-kept [32a76a92bd…](https://preprod.cardanoscan.io/transaction/32a76a92bdbace476af9d093a8a40d6490c124087ba8a2cc7d0090cb02e26faa)<br>list-quarter [cc1c7556ca…](https://preprod.cardanoscan.io/transaction/cc1c7556ca186f8ba961b092e1f507666a0da06b10c7e0e05d8440884cb17f12)<br>list-half-tvest [d8eca69e0c…](https://preprod.cardanoscan.io/transaction/d8eca69e0c4b4f3b45d660a86379c5a5fa67f1e706fc3d2c3917f9b3d0ec8a16)<br>list-not-started [32c4f357e8…](https://preprod.cardanoscan.io/transaction/32c4f357e85f929e25950fd2d2082d78377cd7668108cce9ca27e941023a2ed5) |
 
-These rows are filled from `deployments/preprod.json` after deployment. The web app reads the same file and shows "not deployed on preprod yet" until it exists.
+`just -f off-chain/Justfile deploy` made this deployment and wrote `deployments/preprod.json`; the table is generated from that file. The web app reads the same file.
+
+```bash
+just -f off-chain/Justfile verify-deployment
+```
+
+This recomputes every hash and address from `blueprint/plutus.json`, compares them with `deployments/preprod.json` and this table, and checks on preprod (public Koios) that each transaction is confirmed, the Settings NFT is in place and the position holder is registered.
 
 ## Run it
 
@@ -111,9 +123,9 @@ just -f off-chain/Justfile set-fee 100     # market fee in basis points, capped 
 | Suite | Tests |
 | --- | --- |
 | Aiken, `on-chain/` | 97 (94 unit, 3 property) |
-| Off-chain unit, `off-chain/` | 79 |
+| Off-chain unit, `off-chain/` | 96 |
 | Off-chain on a Yaci devnet | 16 |
-| Web app, `frontend/` | 70 |
+| Web app, `frontend/` | 77 |
 
 CI runs all four suites on every push with a real Yaci devnet and `CARDANO_INIT_REQUIRE_DEVNET=1`, so a skipped devnet fails the run.
 

@@ -108,8 +108,30 @@ export function parseSettingsInitArgs(
  * local clock can while the next block is pending.
  */
 export async function chainTime(fetcher: IFetcher): Promise<number> {
-  const block = await fetcher.get("blocks/latest");
-  return Number(block.time) * 1000;
+  // Blockfrost-style APIs (Demeter, Yaci) serve `blocks/latest`; Koios has
+  // no such route and serves the tip at `tip` instead.
+  let time: number | null = null;
+  try {
+    time = tipTime(await fetcher.get("blocks/latest"));
+  } catch {
+    // not a Blockfrost-style API
+  }
+  if (time === null) time = tipTime(await fetcher.get("tip"));
+  if (time === null) throw new Error("Could not read the chain time from the provider");
+  return time;
+}
+
+/**
+ * The time (POSIX ms) in a Blockfrost `blocks/latest` body (`time`, seconds)
+ * or a Koios `tip` body (`[{ block_time }]`, seconds); null for anything else.
+ */
+export function tipTime(body: unknown): number | null {
+  const block = (Array.isArray(body) ? body[0] : body) as
+    | { time?: unknown; block_time?: unknown }
+    | null
+    | undefined;
+  const seconds = Number(block?.time ?? block?.block_time);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
 }
 
 /**

@@ -51,3 +51,10 @@ describe("deployment records", () => {
     expect(pickDeployment({}, "preprod")).toBeNull();
   });
 });
+
+describe("deployment record field names", () => {
+  it("reads the Settings key hash from settings.admin", () => {
+    const raw = { network: "preprod", settings: { seedUtxo: { txHash: "ab".repeat(32), outputIndex: 0 }, admin: "cd".repeat(28), applyDelay: 600000 } };
+    expect(parseDeployment(raw)?.settings.authKeyHash).toBe("cd".repeat(28));
+  });
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import en from "./i18n/en.json";
-import { NETWORK_DEFAULTS, resolveConfig, tokenUrl, txUrl } from "./config";
+import { KOIOS_UPSTREAMS, NETWORK_DEFAULTS, resolveConfig, tokenUrl, txUrl } from "./config";
 
 describe("resolveConfig", () => {
   it("defaults to preprod over public Koios, with no key", () => {
@@ -37,5 +37,18 @@ describe("resolveConfig", () => {
     const ids = resolveConfig({}).marketGuarantees;
     expect(ids.length).toBeGreaterThan(0);
     expect(ids.filter((id) => !(`security.${id}.rule` in en))).toEqual([]);
+  });
+});
+
+describe("Koios through the app's origin", () => {
+  it("defaults to /koios/<network>, forwarded to public Koios by Vite and nginx", async () => {
+    const { readFileSync } = await import("node:fs");
+    const nginx = readFileSync(new URL("../../deploy/nginx/default.conf", import.meta.url), "utf-8");
+    for (const network of ["preprod", "preview"] as const) {
+      expect(NETWORK_DEFAULTS[network].koiosUrl).toBe(`/koios/${network}`);
+      expect(KOIOS_UPSTREAMS[network]).toBe(`https://${network}.koios.rest/api/v1`);
+      expect(nginx).toContain(`location ^~ /koios/${network}/`);
+      expect(nginx).toContain(`proxy_pass ${KOIOS_UPSTREAMS[network]}/;`);
+    }
   });
 });

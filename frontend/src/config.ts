@@ -51,19 +51,27 @@ export type Invariant = "i1" | "i2" | "i3" | "i4" | "i5" | "i6" | "i7" | "i8" | 
 
 export type EnvInput = Partial<Record<string, string | undefined>>;
 
-/** Per-network defaults. Public endpoints only: no key ships in a build. */
+/**
+ * Per-network defaults. Public endpoints only: no key ships in a build.
+ * Koios is read through the app's own origin (`/koios/<network>`): public
+ * Koios answers the CORS preflight but not the request itself, so a browser
+ * cannot read it directly. The Vite dev and preview servers and the hosted
+ * nginx forward that path to `KOIOS_UPSTREAMS`.
+ */
 export const NETWORK_DEFAULTS: Record<Network, { koiosUrl: string; explorerUrl: string }> = {
   preprod: {
-    koiosUrl: "https://preprod.koios.rest/api/v1",
+    koiosUrl: "/koios/preprod",
     explorerUrl: "https://preprod.cardanoscan.io",
   },
   preview: {
-    koiosUrl: "https://preview.koios.rest/api/v1",
+    koiosUrl: "/koios/preview",
     explorerUrl: "https://preview.cardanoscan.io",
   },
   // A local Yaci DevKit devnet: no Koios, no public explorer.
   devnet: { koiosUrl: "", explorerUrl: "" },
 };
+
+export { KOIOS_UPSTREAMS } from "./koiosUpstreams";
 
 /** The Yaci DevKit store when a devnet build names none. */
 export const DEVNET_STORE_URL = "http://localhost:8080/api/v1/";

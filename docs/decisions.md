@@ -489,3 +489,28 @@ validation logic is duplicated in the frontend.
   "Fully unlocked" at 0.
 - The market row and the Buy review show it. Text is in
   `frontend/src/i18n/en.json` (`value.*`).
+
+## D25 — Preprod deployment through keyless Koios; same-origin Koios path (2026-12-12)
+
+- `just -f off-chain/Justfile deploy` deploys to `CARDANO_NETWORK` with the
+  wallet in `off-chain/.env` and writes `deployments/preprod.json` after every
+  submitted transaction, so a rerun resumes and never launches a second
+  Settings instance. The record carries the script hashes and addresses; they
+  are recomputed from the blueprint by `just -f off-chain/Justfile
+  verify-deployment`, which also checks the README table and the chain.
+- With no `DEMETER_API_KEY`, the off-chain tools use public Koios on preview
+  and preprod (`KOIOS_URL` overrides it). Mainnet has no keyless fallback.
+- Mesh's `KoiosProvider(url)` sends `Authorization: Bearer undefined` when no
+  token is given, and public Koios answers 403. `koiosProvider()` in
+  `off-chain/src/koios.ts` drops the header; the frontend and the CLI use it.
+- `chainTime` reads Blockfrost-style `blocks/latest` and falls back to the
+  Koios `tip`; before, every time-bounded transaction failed on Koios.
+- Public Koios answers the CORS preflight but sends no
+  `Access-Control-Allow-Origin` on the response, so a browser cannot read it.
+  The web app reads `/koios/<network>` on its own origin. The Vite dev and
+  preview servers and `deploy/nginx/default.conf` forward it to Koios (GET and
+  POST only, no cookies or auth headers, one shared rate limit, resolved per
+  request). A build with `VITE_KOIOS_URL` or a provider key skips the path.
+- Reference scripts are still not used: every preprod deployment transaction
+  fit with inline scripts. Validators are frozen from this deployment on; a
+  new validator is added alongside, never by changing these hashes.

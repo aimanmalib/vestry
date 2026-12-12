@@ -117,3 +117,19 @@ campaign-report manifest: _install
 # grants, three listings. Writes ../deployments/devnet.json (ignored by git).
 devnet-demo: _install
     npx tsx scripts/devnet-demo.ts
+
+# Deploy to CARDANO_NETWORK (../.env; preprod) with the wallet in .env and
+# seed a demo market: Settings (1 % fee, 10-minute apply delay), the position
+# holder's registration, tVEST, four grants, three listings. Writes
+# ../deployments/<network>.json after every step; a rerun resumes.
+deploy: _install
+    npx tsx scripts/deploy.ts
+
+# Recompute the deployment's script hashes from the blueprint and compare them
+# with ../deployments/<network>.json, the README table and the chain.
+verify-deployment: _install
+    npx tsx scripts/verify-deployment.ts
+
+# Rewrite the README "Preprod deployment" table from ../deployments/preprod.json.
+deployment-readme: _install
+    npx tsx scripts/verify-deployment.ts --write-readme

@@ -1,0 +1,62 @@
+{
+  "network": "preprod",
+  "settings": {
+    "seedUtxo": {
+      "txHash": "6d924677d47d1894908b0123c7c8e6f6e3e9a68df88358cdc31f7889f89cc798",
+      "outputIndex": 0
+    },
+    "applyDelay": 600000,
+    "admin": "ec221f1c9374d14a43a2a2aec8cb8c24f9747ffa6c3fec455e25b205"
+  },
+  "market": {
+    "buyerWindowMs": 604800000
+  },
+  "params": {
+    "marketFeeBps": 100,
+    "treasury": "addr_test1qrh9fu0cmzapfhwadg4ekklqhcv8a7ygvkj6x2p5gh6s95v6v7g4qyrx4qdttzpz8zrxk5926hyax0pdl4q8yqapwrzqmhzd59"
+  },
+  "scripts": {
+    "positionMintPolicyId": "5d683725862b9a22833c96e63489a17a228656a2efaae265cfb3507d",
+    "positionHolderHash": "1493b4b726a072281ad9b0d57dea5d9f4f13a3666a5c92efd9d70117",
+    "marketHash": "af6276de9851d29b8c2f95893b6eb886512408981c99a2ab0cecee4f",
+    "marketAddress": "addr_test1wzhkyak7npga9xuv972cjwmwhzr9zfqgnqwfng4tpnkwunc8ll8kv",
+    "settingsPolicyId": "c0cdd810a537aa156b9fe0dd90041a3a775e82e5e12504570ac8574f",
+    "settingsAddress": "addr_test1wrqvmkqs55m659ttnlsdmyqyrga8wh5zuhsj2pzhpty9wncjt6lcf",
+    "linearVestingHash": "22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1"
+  },
+  "deployer": "addr_test1qrkzy8cujd6dzjjr5232ajxt3sj0jarllfkrlmz9tcjmypf5cvl0efmwwrahqjmdv5tfhmllu6cjd8j8ey8kvaeukcxqxhwc24",
+  "positions": [
+    {
+      "label": "quarter",
+      "name": "8d7bb7024429d11cbbedfee34d93b88dab9e3411ccf0d930cab3a4e3",
+      "listed": true
+    },
+    {
+      "label": "half-tvest",
+      "name": "ffb5bd03572a570cf411dc147c97727e086da418bc55530b09d38cb6",
+      "listed": true
+    },
+    {
+      "label": "not-started",
+      "name": "4399db87548ead65efa79c91d7d3474e4340993588c20e9d728ae4b9",
+      "listed": true
+    },
+    {
+      "label": "kept",
+      "name": "a680ea42938766f8fd6175b1acff494a944259181b5859912fd3eb48",
+      "listed": false
+    }
+  ],
+  "txs": {
+    "settings": "b85bda819c3ba400355638e01c8e46a2720b875e8da33cbd79b452cf512c8d62",
+    "holder": "68cd109b850e8ad70e6496649f8aaeb85a4a1334001f3416cfbc94f1ac9f3348",
+    "demoMint": "7754c525f7314c1984f2b766a3e2ab4064a12e89af8bda371897bf1f63fe35dd",
+    "grant-quarter": "b47aebca08429804632ef6abc19f5c157b5649533228c223fd07ce97ed2272ab",
+    "grant-half-tvest": "cf9316ec2f575662346a74cc5c936dbdc9b7b86169149eb2ae10eb7cff6e3a73",
+    "grant-not-started": "7829b08d1a5a0bceb2572b3b040f74547a444e069c3ee385a774dfef9f9f33dc",
+    "grant-kept": "32a76a92bdbace476af9d093a8a40d6490c124087ba8a2cc7d0090cb02e26faa",
+    "list-quarter": "cc1c7556ca186f8ba961b092e1f507666a0da06b10c7e0e05d8440884cb17f12",
+    "list-half-tvest": "d8eca69e0c4b4f3b45d660a86379c5a5fa67f1e706fc3d2c3917f9b3d0ec8a16",
+    "list-not-started": "32c4f357e85f929e25950fd2d2082d78377cd7668108cce9ca27e941023a2ed5"
+  }
+}

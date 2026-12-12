@@ -1,7 +1,8 @@
 // Builds the Mesh provider and the ChainReader for the configured endpoint. Browser-only (Mesh
 // providers use fetch); the pure reads live in ./chain.ts.
 
-import { BlockfrostProvider, KoiosProvider, YaciProvider } from "@meshsdk/core";
+import { BlockfrostProvider, type KoiosProvider, YaciProvider } from "@meshsdk/core";
+import { koiosProvider } from "vestry-off-chain";
 
 import type { ChainReader } from "./chain";
 import { blockfrostProjectId, type AppConfig, type EnvInput } from "./config";
@@ -18,13 +19,20 @@ export function tipTime(kind: AppConfig["provider"]["kind"], body: unknown): num
   return typeof time === "number" ? time * 1000 : null;
 }
 
+/** `url` made absolute against `origin` (Mesh needs a full URL). */
+export function absoluteUrl(url: string, origin: string | undefined): string {
+  return /^https?:\/\//.test(url) || !origin ? url : new URL(url, origin).href.replace(/\/+$/, "");
+}
+
 export type MeshProvider = KoiosProvider | YaciProvider | BlockfrostProvider;
 
 /** The Mesh provider for the configured endpoint: reads, and submits transactions. */
 export function createProvider(config: AppConfig, env: EnvInput): MeshProvider {
   const p = config.provider;
   const projectId = blockfrostProjectId(env);
-  if (p.kind === "koios") return new KoiosProvider(p.url);
+  // Not `new KoiosProvider(url)`: without a token it sends "Bearer undefined",
+  // which public Koios refuses.
+  if (p.kind === "koios") return koiosProvider(absoluteUrl(p.url, globalThis.location?.origin));
   if (p.kind === "yaci") return new YaciProvider(p.url);
   return projectId ? new BlockfrostProvider(projectId) : new BlockfrostProvider(p.url);
 }

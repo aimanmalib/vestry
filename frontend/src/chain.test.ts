@@ -125,3 +125,12 @@ describe("tipTime and routes", () => {
     expect(other.rows).toEqual([]);
   });
 });
+
+describe("absoluteUrl", () => {
+  it("resolves the same-origin Koios path and keeps full URLs", async () => {
+    const { absoluteUrl } = await import("./reader");
+    expect(absoluteUrl("/koios/preprod", "https://vestry.example")).toBe("https://vestry.example/koios/preprod");
+    expect(absoluteUrl("https://k.example/api/v1", "https://vestry.example")).toBe("https://k.example/api/v1");
+    expect(absoluteUrl("/koios/preprod", undefined)).toBe("/koios/preprod");
+  });
+});

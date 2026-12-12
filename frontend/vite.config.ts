@@ -9,7 +9,16 @@ import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
 
+import { KOIOS_UPSTREAMS } from "./src/koiosUpstreams";
 import { PREVIEW_MARKER, previewTags } from "./src/previewTags";
+
+// /koios/<network>/… → <upstream>/…
+const koiosProxy = Object.fromEntries(
+  Object.entries(KOIOS_UPSTREAMS).map(([network, target]) => [
+    `/koios/${network}`,
+    { target, changeOrigin: true, rewrite: (path: string) => path.replace(`/koios/${network}`, "") },
+  ]),
+);
 
 // The short commit the bundle is built from, shown in the footer. CI and the
 // deploy script pass VITE_GIT_SHA; a local build asks git; outside a git
@@ -62,7 +71,10 @@ export default defineConfig(({ mode }) => ({
   // reload the page in the middle of its first load.
   optimizeDeps: { include: Object.keys(shims) },
   // Deployment records live in ../deployments (read with import.meta.glob).
-  server: { fs: { allow: [".."] } },
+  // Public Koios sends no CORS headers on its answers, so the app reads it
+  // through /koios/<network> on its own origin (deploy/nginx does the same).
+  server: { fs: { allow: [".."] }, proxy: koiosProxy },
+  preview: { proxy: koiosProxy },
   build: { target: "es2022", sourcemap: false, chunkSizeWarningLimit: 6000 },
   test: { environment: "node", include: ["src/**/*.test.ts"] },
 }));

@@ -16,4 +16,5 @@ export * from "./settings.js";
 export * from "./campaign.js";
 export * from "./demo-token.js";
 export * from "./network.js";
+export * from "./koios.js";
 export * from "./address.js";

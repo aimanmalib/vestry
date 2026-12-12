@@ -1,10 +1,11 @@
-import { mConStr0, serializeData } from "@meshsdk/core";
+import { type IFetcher, mConStr0, serializeData } from "@meshsdk/core";
 import { settingsDatumToData } from "@contracts-library/meshjs";
 import { describe, expect, it } from "vitest";
 
 import {
   addressData,
   assertFeeBps,
+  chainTime,
   decodeSettings,
   DEFAULT_APPLY_DELAY_MS,
   DEFAULT_MARKET_FEE_BPS,
@@ -15,6 +16,7 @@ import {
   sameParams,
   type SettingsDeployment,
   settingsRefFor,
+  tipTime,
 } from "./settings.js";
 
 // Offline: Settings script derivation and datum encoding are pure.
@@ -156,5 +158,33 @@ describe("settings-init arguments", () => {
     expect(() => parseSettingsInitArgs(["-1"])).toThrow(/usage/);
     expect(() => parseSettingsInitArgs(["1.5"])).toThrow(/usage/);
     expect(() => parseSettingsInitArgs(["10", "10001"])).toThrow(/basis points/);
+  });
+});
+
+describe("chainTime", () => {
+  const fetcher = (routes: Record<string, unknown>) =>
+    ({
+      get: async (path: string) => {
+        if (!(path in routes)) throw new Error(`404 ${path}`);
+        return routes[path];
+      },
+    }) as unknown as IFetcher;
+
+  it("reads a Blockfrost-style blocks/latest", async () => {
+    expect(await chainTime(fetcher({ "blocks/latest": { time: 1_700_000_000 } }))).toBe(1_700_000_000_000);
+  });
+
+  it("falls back to the Koios tip when blocks/latest is missing", async () => {
+    expect(await chainTime(fetcher({ tip: [{ block_time: 1_700_000_100 }] }))).toBe(1_700_000_100_000);
+  });
+
+  it("fails when neither route has a time", async () => {
+    await expect(chainTime(fetcher({ tip: [] }))).rejects.toThrow(/chain time/);
+  });
+
+  it("tipTime ignores bodies without a time", () => {
+    expect(tipTime(null)).toBeNull();
+    expect(tipTime({ time: "x" })).toBeNull();
+    expect(tipTime([{ block_time: 5 }])).toBe(5000);
   });
 });
