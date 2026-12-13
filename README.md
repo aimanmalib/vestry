@@ -142,7 +142,7 @@ just -f off-chain/Justfile set-fee 100     # market fee in basis points, capped 
 | Aiken, `on-chain/` | 97 (94 unit, 3 property) |
 | Off-chain unit, `off-chain/` | 107 |
 | Off-chain on a Yaci devnet | 16 |
-| Web app, `frontend/` | 77 |
+| Web app, `frontend/` | 78 |
 
 CI runs all four suites on every push with a real Yaci devnet and `CARDANO_INIT_REQUIRE_DEVNET=1`, so a skipped devnet fails the run.
 
