@@ -25,7 +25,7 @@ https://developers.cardano.org/docs/developers/onboarding/what-to-build/overview
 - Page 12: "Category: E1, Incentive and points infrastructure; Score: 28.8".
 - Page 24, §2.28, under "What is not currently possible": "A secondary market for positions originated on Cardano outside the spot DEXs: vault shares, LP positions or RWA paper."
 
-### The hackathon brief
+### The hackathon kick-off
 
 Cardano DevX Hackathon 2026 kick-off, https://alwaystrue.io/hackathon/kickoff
 
@@ -60,4 +60,4 @@ These are arithmetic, not forecasts.
 
 ### Tests
 
-Measured on the commit that added this file: 97 Aiken tests, 72 off-chain unit tests, 16 off-chain tests on a Yaci devnet and 66 web app tests. See [README, Tests](../README.md#tests).
+Measured by CI on the final commit: 97 Aiken tests, 119 off-chain unit tests, 22 off-chain tests on a Yaci devnet and 107 web app tests. See [README, Tests](../README.md#tests).

@@ -48,7 +48,7 @@
     "Sell: the holder lists it at a fixed price. One transaction pays the seller and moves the NFT.",
     "The schedule never changes. The vesting contract is used as shipped."
    ],
-   "gambar": "../docs/images/screenshot-desktop.png",
+   "gambar": "../docs/images/deck-market.png",
    "kapsyen": "The market in the web app"
   },
   {
@@ -80,7 +80,7 @@
    "poin": [
     "AlphaGrowth's audit scores Cardano DeFi 51.3 out of 100, and incentive and points infrastructure 28.8.",
     "The same audit lists a secondary market for positions originated on Cardano as not currently possible (§2.28).",
-    "The hackathon brief names vested reward campaigns as the first gap to build for.",
+    "The hackathon kick-off lists vested reward campaigns first among the dApps it suggests.",
     "ContractsLibrary gives Cardano one standard vesting contract. A position layer on top of it serves every app that locks grants with it."
    ],
    "kaki": [
@@ -98,8 +98,16 @@
      "label": "Aiken tests"
     },
     {
-     "nilai": "107",
+     "nilai": "119",
      "label": "off-chain unit tests"
+    },
+    {
+     "nilai": "22",
+     "label": "devnet tests"
+    },
+    {
+     "nilai": "107",
+     "label": "web app tests"
     },
     {
      "nilai": "16",
@@ -111,7 +119,8 @@
     }
    ],
    "kaki": [
-    "Live on preprod: grant, claim, list, buy, pause, cancel and a three-recipient campaign, each linked in docs/preprod-proof.md with its fee and size. CI runs every unit and devnet suite on every push."
+    "A 2-of-3 ContractsLibrary Smart Wallet treasury holds, claims and lists a position on preprod; the web app ran the full flow with Lace.",
+    "Live on preprod: grant, claim, list, buy, pause, cancel and a three-recipient campaign, each linked in docs/preprod-proof.md. Test counts from the GitHub Actions log."
    ]
   },
   {

@@ -43,7 +43,7 @@
   "links": []
  },
  {
-  "text": "Vestry · Cardano DevX Hackathon 2026\nWhy now\n\nCardano has no production market for locked positions.\n\nAlphaGrowth's audit scores Cardano DeFi 51.3 out of 100, and incentive and points infrastructure 28.8.\nThe same audit lists a secondary market for positions originated on Cardano as not currently possible (§2.28).\nThe hackathon brief names vested reward campaigns as the first gap to build for.\nContractsLibrary gives Cardano one standard vesting contract. A position layer on top of it serves every app that locks grants with it.\n\nSources: AlphaGrowth Cardano DeFi audit, September 2026, linked from https://developers.cardano.org/docs/developers/onboarding/what-to-build/overview/\n\nHackathon kick-off: https://alwaystrue.io/hackathon/kickoff",
+  "text": "Vestry · Cardano DevX Hackathon 2026\nWhy now\n\nCardano has no production market for locked positions.\n\nAlphaGrowth's audit scores Cardano DeFi 51.3 out of 100, and incentive and points infrastructure 28.8.\nThe same audit lists a secondary market for positions originated on Cardano as not currently possible (§2.28).\nThe hackathon kick-off lists vested reward campaigns first among the dApps it suggests.\nContractsLibrary gives Cardano one standard vesting contract. A position layer on top of it serves every app that locks grants with it.\n\nSources: AlphaGrowth Cardano DeFi audit, September 2026, linked from https://developers.cardano.org/docs/developers/onboarding/what-to-build/overview/\n\nHackathon kick-off: https://alwaystrue.io/hackathon/kickoff",
   "links": [
    {
     "href": "https://developers.cardano.org/docs/developers/onboarding/what-to-build/overview/",
@@ -62,7 +62,7 @@
   ]
  },
  {
-  "text": "Vestry · Cardano DevX Hackathon 2026\nWhat runs today\n\nThree validators, a web app and a specification with nine invariants.\n\n97\nAiken tests\n107\noff-chain unit tests\n16\ntransactions in the preprod proof run\n8\nattacks refused on preprod\n\nLive on preprod: grant, claim, list, buy, pause, cancel and a three-recipient campaign, each linked in docs/preprod-proof.md with its fee and size. CI runs every unit and devnet suite on every push.",
+  "text": "Vestry · Cardano DevX Hackathon 2026\nWhat runs today\n\nThree validators, a web app and a specification with nine invariants.\n\n97\nAiken tests\n119\noff-chain unit tests\n22\ndevnet tests\n107\nweb app tests\n16\ntransactions in the preprod proof run\n8\nattacks refused on preprod\n\nA 2-of-3 ContractsLibrary Smart Wallet treasury holds, claims and lists a position on preprod; the web app ran the full flow with Lace.\n\nLive on preprod: grant, claim, list, buy, pause, cancel and a three-recipient campaign, each linked in docs/preprod-proof.md. Test counts from the GitHub Actions log.",
   "links": []
  },
  {
