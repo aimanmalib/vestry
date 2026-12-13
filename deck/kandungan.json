@@ -98,20 +98,20 @@
      "label": "Aiken tests"
     },
     {
-     "nilai": "72",
+     "nilai": "107",
      "label": "off-chain unit tests"
     },
     {
      "nilai": "16",
-     "label": "off-chain tests on a Yaci devnet"
+     "label": "transactions in the preprod proof run"
     },
     {
-     "nilai": "66",
-     "label": "web app tests"
+     "nilai": "8",
+     "label": "attacks refused on preprod"
     }
    ],
    "kaki": [
-    "Create, claim, list, cancel and buy run from the browser in an end-to-end test on a local devnet. CI runs every unit and devnet suite on every push. Deploying to preprod."
+    "Live on preprod: grant, claim, list, buy, pause, cancel and a three-recipient campaign, each linked in docs/preprod-proof.md with its fee and size. CI runs every unit and devnet suite on every push."
    ]
   },
   {

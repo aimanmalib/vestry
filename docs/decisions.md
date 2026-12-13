@@ -522,3 +522,23 @@ The repository is licensed under the Apache License 2.0. `LICENSE` is the unmodi
 - `cardano-init`, the ContractsLibrary and `contracts-library-aiken` are all Apache-2.0. Vestry builds on them.
 - `on-chain/aiken.toml` already declared `license = "Apache-2.0"` from the project template. The README said no license file existed, which contradicted it.
 - `off-chain/package.json` and `frontend/package.json` declare the same license.
+
+## D27 — Preprod proof run: real flow, refused attacks, measured costs (2026-12-13)
+
+- `just -f off-chain/Justfile preprod-proof` drives the whole flow on the
+  deployed preprod scripts with two wallets: the deployer (seller, Settings
+  admin, campaign sender) and a buyer it funds. Both keys stay in
+  `off-chain/.env` (`MNEMONIC`, `BUYER_MNEMONIC`), which git ignores.
+- Every step is saved to `deployments/preprod-proof.json` once it is on
+  chain, so a rerun resumes. `docs/preprod-proof.md` and the README table are
+  generated from that file (`--report` regenerates them without the chain).
+- Attacks are built against the live UTxOs. Most are refused when the builder
+  runs the real validators on them, so they never reach the chain. Two that
+  only lack a signature (a Settings change by a non-admin, a forged tVEST
+  mint) are submitted and rejected by the node. An attack that is not refused
+  stops the run with an error.
+- The buyer's relisted position is cancelled during the pause step, so the
+  market keeps the three listings `just deploy` created.
+- Mesh's Koios provider hides the node's reason when a submit fails. The
+  script resends the same bytes to Koios `/submittx` to read it; a resend of
+  an accepted transaction changes nothing.

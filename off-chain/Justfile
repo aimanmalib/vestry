@@ -130,6 +130,15 @@ deploy: _install
 verify-deployment: _install
     npx tsx scripts/verify-deployment.ts
 
+# Run the full flow on the deployed network (grant, claim, list, buy, claim as
+# the new owner, pause, cancel and claim while paused, unpause, a 3-recipient
+# campaign), try attacks against the live UTxOs, and write
+# ../deployments/<network>-proof.json and ../docs/<network>-proof.md. Needs
+# BUYER_MNEMONIC (a second test wallet) in .env. Resumes; `--report` only
+# rewrites the Markdown.
+preprod-proof *args: _install
+    npx tsx scripts/preprod-proof.ts {{args}}
+
 # Rewrite the README "Preprod deployment" table from ../deployments/preprod.json.
 deployment-readme: _install
     npx tsx scripts/verify-deployment.ts --write-readme

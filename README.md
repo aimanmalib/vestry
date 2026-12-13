@@ -93,6 +93,23 @@ just -f off-chain/Justfile verify-deployment
 
 This recomputes every hash and address from `blueprint/plutus.json`, compares them with `deployments/preprod.json` and this table, and checks on preprod (public Koios) that each transaction is confirmed, the Settings NFT is in place and the position holder is registered.
 
+### Proof run on preprod
+
+`just -f off-chain/Justfile preprod-proof` runs the whole flow against this deployment with two test wallets: create a grant, claim, list, buy, claim as the new owner, list again, pause, cancel and claim while paused, unpause, and a three-recipient campaign. Between those steps it builds attacks against the live UTxOs; each one is refused by a validator or by the ledger. [docs/preprod-proof.md](docs/preprod-proof.md) lists every transaction with its fee, size and execution units, and every refused attack with what refused it. Both the report and this table are generated from `deployments/preprod-proof.json`.
+
+| Step | Transaction | Fee (ADA) | Size (bytes) |
+| --- | --- | --- | --- |
+| Mint position NFT 474747a1… and lock 60 ADA vesting over 7 days (3 days already passed) | [7efea0bfef…](https://preprod.cardanoscan.io/transaction/7efea0bfefafccc0b6df8951a31c2eb9b19100c31baddbbdc270e6d37261c690) | 0.225712 | 1 508 |
+| Seller claims what has vested, through the NFT | [4e3ba3ddb9…](https://preprod.cardanoscan.io/transaction/4e3ba3ddb9a2f8ba7a51a9d6b43e648c01db16fbedd48c4bba00fb9137efc8bc) | 0.347948 | 3 791 |
+| Seller lists the position at 45 ADA (claims again in the same transaction) | [519a0841b8…](https://preprod.cardanoscan.io/transaction/519a0841b8b6106cb5ee3e063beb5988eae36b46557c7f885342d08afc85424d) | 0.361537 | 4 083 |
+| Buyer pays the 45 ADA price, 1 % of it to the treasury, and receives the NFT | [25cbf9022b…](https://preprod.cardanoscan.io/transaction/25cbf9022b5ae164f21013f690bf46f2f7d2fea0c144f677a55c4fbc9c7f231b) | 0.369777 | 4 094 |
+| Buyer claims what vested since the sale | [bf4975a594…](https://preprod.cardanoscan.io/transaction/bf4975a5948f65a1524d7bc1192ffcc0c28aed3a26f96bccfd00d8b13b6694cc) | 0.345543 | 3 727 |
+| Admin applies pause_protocol = true after the 10-minute delay | [03e0de957c…](https://preprod.cardanoscan.io/transaction/03e0de957c72f0754bc7cca9c54c54204ff66f302f47483723190db497f4f8fb) | 0.313882 | 3 371 |
+| Buyer cancels the listing while paused (cancel is never blocked) | [d79d82e1e0…](https://preprod.cardanoscan.io/transaction/d79d82e1e021707fb4e1ee555a390f9f4ea0553486cdfcbd24e016a4fc7c651b) | 0.324624 | 3 782 |
+| Admin applies pause_protocol = false after the 10-minute delay | [79dc1046aa…](https://preprod.cardanoscan.io/transaction/79dc1046aab7d6c8057c886e5360b5977ecd26bd0a84763433f46edbb498af32) | 0.313882 | 3 371 |
+| Campaign grant 1 of 3: 20 ADA over 30 days, NFT to the buyer | [a9d92367c1…](https://preprod.cardanoscan.io/transaction/a9d92367c10a13387c344c24aee1247baf4d34b814f9a6069043bde323d50489) | 0.216082 | 1 298 |
+| All: 16 transactions, 8 refused attacks | [docs/preprod-proof.md](docs/preprod-proof.md) | 4.774582 | |
+
 ## Run it
 
 You need `just`, Aiken v1.1.24, Node 22 and Java 21 (for Yaci DevKit).
@@ -123,7 +140,7 @@ just -f off-chain/Justfile set-fee 100     # market fee in basis points, capped 
 | Suite | Tests |
 | --- | --- |
 | Aiken, `on-chain/` | 97 (94 unit, 3 property) |
-| Off-chain unit, `off-chain/` | 96 |
+| Off-chain unit, `off-chain/` | 107 |
 | Off-chain on a Yaci devnet | 16 |
 | Web app, `frontend/` | 77 |
 

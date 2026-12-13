@@ -1,0 +1,240 @@
+{
+  "network": "preprod",
+  "wallets": {
+    "seller / Settings admin": "addr_test1qrkzy8cujd6dzjjr5232ajxt3sj0jarllfkrlmz9tcjmypf5cvl0efmwwrahqjmdv5tfhmllu6cjd8j8ey8kvaeukcxqxhwc24",
+    "buyer": "addr_test1qpq688rtafeqwtn4gq7se89umedrhjm9qj8c356vymxm3uhld0vww5j5lmvx6qhcve8jrlln0uuraf3euutnxkr2tc6q40mmgd",
+    "treasury": "addr_test1qrh9fu0cmzapfhwadg4ekklqhcv8a7ygvkj6x2p5gh6s95v6v7g4qyrx4qdttzpz8zrxk5926hyax0pdl4q8yqapwrzqmhzd59"
+  },
+  "state": {
+    "position": "474747a16c2dbdf44d41a76379e569b767d2d12019c164d6b76c1222",
+    "pauseApplyAfter": "1797119547000",
+    "unpauseApplyAfter": "1797120421000",
+    "campaign": "{\"version\":1,\"name\":\"preprod-proof\",\"networkId\":0,\"policyId\":\"5d683725862b9a22833c96e63489a17a228656a2efaae265cfb3507d\",\"holderHash\":\"1493b4b726a072281ad9b0d57dea5d9f4f13a3666a5c92efd9d70117\",\"vestingHash\":\"22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1\",\"locker\":{\"kind\":\"key\",\"hash\":\"ec221f1c9374d14a43a2a2aec8cb8c24f9747ffa6c3fec455e25b205\"},\"asset\":{\"policyId\":\"\",\"assetName\":\"\"},\"startTime\":1797034170152,\"endTime\":1799712570152,\"recoveryTime\":1802304570152,\"grants\":[{\"recipient\":\"addr_test1qpq688rtafeqwtn4gq7se89umedrhjm9qj8c356vymxm3uhld0vww5j5lmvx6qhcve8jrlln0uuraf3euutnxkr2tc6q40mmgd\",\"amount\":\"20000000\",\"position\":\"b0f89b264b05ff5ca5827932efc534db50c834c73aa8b07bc689116e\",\"txHash\":\"a9d92367c10a13387c344c24aee1247baf4d34b814f9a6069043bde323d50489\",\"sizeBytes\":1298,\"fee\":\"216082\"},{\"recipient\":\"addr_test1qrh9fu0cmzapfhwadg4ekklqhcv8a7ygvkj6x2p5gh6s95v6v7g4qyrx4qdttzpz8zrxk5926hyax0pdl4q8yqapwrzqmhzd59\",\"amount\":\"20000000\",\"position\":\"662976d8e817626e883959ca815100d58ca605058646cc9fa653ed48\",\"txHash\":\"edc5760421e554f0f69a10b4e439a6383a28cde726f4e06436a27272ee91823a\",\"sizeBytes\":1408,\"fee\":\"220922\"},{\"recipient\":\"addr_test1qrkzy8cujd6dzjjr5232ajxt3sj0jarllfkrlmz9tcjmypf5cvl0efmwwrahqjmdv5tfhmllu6cjd8j8ey8kvaeukcxqxhwc24\",\"amount\":\"20000000\",\"position\":\"90ea3adbb33acda64d3f38f18505c13ec52a8fa143c1172fc9ebe051\",\"txHash\":\"69c94932d89a732199ed005cecf84cca076595c5fa98ec785ac40f1b652f590b\",\"sizeBytes\":1298,\"fee\":\"216082\"}]}"
+  },
+  "steps": [
+    {
+      "kind": "tx",
+      "label": "fund-buyer",
+      "what": "Seller sends the buyer 160 ADA (10 ADA collateral + spending)",
+      "hash": "22efb350c5cb3a64096f0fd401195ac46843460efd65a8d811162959ebac5492",
+      "fee": "173113",
+      "sizeBytes": 403,
+      "mem": "0",
+      "steps": "0"
+    },
+    {
+      "kind": "tx",
+      "label": "grant",
+      "what": "Mint position NFT 474747a1… and lock 60 ADA vesting over 7 days (3 days already passed)",
+      "hash": "7efea0bfefafccc0b6df8951a31c2eb9b19100c31baddbbdc270e6d37261c690",
+      "fee": "225712",
+      "sizeBytes": 1508,
+      "mem": "42563",
+      "steps": "21113285"
+    },
+    {
+      "kind": "tx",
+      "label": "claim",
+      "what": "Seller claims what has vested, through the NFT",
+      "hash": "4e3ba3ddb9a2f8ba7a51a9d6b43e648c01db16fbedd48c4bba00fb9137efc8bc",
+      "fee": "347948",
+      "sizeBytes": 3791,
+      "mem": "299412",
+      "steps": "117707854"
+    },
+    {
+      "kind": "tx",
+      "label": "list",
+      "what": "Seller lists the position at 45 ADA (claims again in the same transaction)",
+      "hash": "519a0841b8b6106cb5ee3e063beb5988eae36b46557c7f885342d08afc85424d",
+      "fee": "361537",
+      "sizeBytes": 4083,
+      "mem": "307263",
+      "steps": "121698003"
+    },
+    {
+      "kind": "refused",
+      "label": "i5-one-payment-two-listings",
+      "invariant": "I5",
+      "what": "Buyer pays for one listing and spends two",
+      "refusedBy": "script",
+      "reason": "spend: script evaluation failed: Spend[2] failed: Error evaluated script: af6276de9851d29b8c2f95893b6eb886512408981c99a2ab0cecee4f spent budget: { mem: 229118, steps: 90713715 }"
+    },
+    {
+      "kind": "refused",
+      "label": "i6-treasury-unpaid",
+      "invariant": "I6",
+      "what": "Buyer leaves out the treasury fee",
+      "refusedBy": "script",
+      "reason": "spend \"listing\": script evaluation failed: Spend[1] failed: Error evaluated script: af6276de9851d29b8c2f95893b6eb886512408981c99a2ab0cecee4f spent budget: { mem: 252761, steps: 98…"
+    },
+    {
+      "kind": "refused",
+      "label": "i9-other-positions-grant",
+      "invariant": "I9",
+      "what": "Buyer references another position's grant as the backing",
+      "refusedBy": "script",
+      "reason": "spend \"listing\": script evaluation failed: Spend[1] failed: Error evaluated script: af6276de9851d29b8c2f95893b6eb886512408981c99a2ab0cecee4f spent budget: { mem: 311768, steps: 12…"
+    },
+    {
+      "kind": "tx",
+      "label": "buy",
+      "what": "Buyer pays the 45 ADA price, 1 % of it to the treasury, and receives the NFT",
+      "hash": "25cbf9022b5ae164f21013f690bf46f2f7d2fea0c144f677a55c4fbc9c7f231b",
+      "fee": "369777",
+      "sizeBytes": 4094,
+      "mem": "401846",
+      "steps": "153571943"
+    },
+    {
+      "kind": "refused",
+      "label": "i2-old-owner-claims",
+      "invariant": "I1/I2",
+      "what": "Seller claims after selling the NFT",
+      "refusedBy": "script",
+      "reason": "withdrawal: script evaluation failed: Reward[0] failed: Error evaluated script: 1493b4b726a072281ad9b0d57dea5d9f4f13a3666a5c92efd9d70117 spent budget: { mem: 112762, steps: 412626…"
+    },
+    {
+      "kind": "tx",
+      "label": "claim-buyer",
+      "what": "Buyer claims what vested since the sale",
+      "hash": "bf4975a5948f65a1524d7bc1192ffcc0c28aed3a26f96bccfd00d8b13b6694cc",
+      "fee": "345543",
+      "sizeBytes": 3727,
+      "mem": "303306",
+      "steps": "120285331"
+    },
+    {
+      "kind": "tx",
+      "label": "relist",
+      "what": "Buyer lists the position again at 50 ADA",
+      "hash": "9f35fbb5272dfe14307202e247f507a8ef96599de55d1d73ee9ec247578a242d",
+      "fee": "356697",
+      "sizeBytes": 3973,
+      "mem": "307263",
+      "steps": "121698003"
+    },
+    {
+      "kind": "refused",
+      "label": "settings-not-admin",
+      "invariant": "Settings",
+      "what": "Buyer proposes pausing the protocol without the admin key",
+      "refusedBy": "ledger",
+      "reason": "{\"data\":{\"contents\":{\"contents\":{\"contents\":{\"era\":\"ShelleyBasedEraConway\",\"error\":[\"ConwayUtxowFailure (MissingVKeyWitnessesUTXOW (NonEmptySet (fromList [KeyHash {unKeyHash = \\\"e…"
+    },
+    {
+      "kind": "tx",
+      "label": "pause-propose",
+      "what": "Admin proposes pause_protocol = true",
+      "hash": "8bb4765b930b2ab30c02dac2e5b8a8ef74fa5e6fb2fc697b02244a8352ed183f",
+      "fee": "320670",
+      "sizeBytes": 3481,
+      "mem": "139431",
+      "steps": "56585124"
+    },
+    {
+      "kind": "tx",
+      "label": "pause-apply",
+      "what": "Admin applies pause_protocol = true after the 10-minute delay",
+      "hash": "03e0de957c72f0754bc7cca9c54c54204ff66f302f47483723190db497f4f8fb",
+      "fee": "313882",
+      "sizeBytes": 3371,
+      "mem": "118606",
+      "steps": "46232263"
+    },
+    {
+      "kind": "refused",
+      "label": "i7-buy-while-paused",
+      "invariant": "I7",
+      "what": "Seller buys the relisted position while the protocol is paused",
+      "refusedBy": "script",
+      "reason": "spend \"listing\": script evaluation failed: Spend[2] failed: Error evaluated script: af6276de9851d29b8c2f95893b6eb886512408981c99a2ab0cecee4f spent budget: { mem: 152669, steps: 56…"
+    },
+    {
+      "kind": "tx",
+      "label": "cancel-paused",
+      "what": "Buyer cancels the listing while paused (cancel is never blocked)",
+      "hash": "d79d82e1e021707fb4e1ee555a390f9f4ea0553486cdfcbd24e016a4fc7c651b",
+      "fee": "324624",
+      "sizeBytes": 3782,
+      "mem": "35839",
+      "steps": "10639135"
+    },
+    {
+      "kind": "tx",
+      "label": "claim-paused",
+      "what": "Buyer claims while paused (claims are never blocked)",
+      "hash": "a2e45d5a00a7a0af358d97c87bef9b95abd0f2c3902838709ba3e5a20b9bc447",
+      "fee": "347851",
+      "sizeBytes": 3727,
+      "mem": "330681",
+      "steps": "130395650"
+    },
+    {
+      "kind": "tx",
+      "label": "unpause-propose",
+      "what": "Admin proposes pause_protocol = false",
+      "hash": "f3baad3e99fb2a61503b146da32c46d32c5ff9e5bd197ff127b0ae1c6db477d9",
+      "fee": "320260",
+      "sizeBytes": 3481,
+      "mem": "135537",
+      "steps": "54007647"
+    },
+    {
+      "kind": "tx",
+      "label": "unpause-apply",
+      "what": "Admin applies pause_protocol = false after the 10-minute delay",
+      "hash": "79dc1046aab7d6c8057c886e5360b5977ecd26bd0a84763433f46edbb498af32",
+      "fee": "313882",
+      "sizeBytes": 3371,
+      "mem": "118606",
+      "steps": "46232263"
+    },
+    {
+      "kind": "refused",
+      "label": "i4-deregister-holder",
+      "invariant": "I4",
+      "what": "Seller unregisters the global position holder",
+      "refusedBy": "script",
+      "reason": "certificate: script evaluation failed: Cert[0] failed: Error evaluated script: 1493b4b726a072281ad9b0d57dea5d9f4f13a3666a5c92efd9d70117 spent budget: { mem: 14583, steps: 3990038 }"
+    },
+    {
+      "kind": "refused",
+      "label": "demo-token-forge",
+      "invariant": "tVEST",
+      "what": "Buyer mints tVEST under the seller's policy",
+      "refusedBy": "ledger",
+      "reason": "{\"data\":{\"contents\":{\"contents\":{\"contents\":{\"era\":\"ShelleyBasedEraConway\",\"error\":[\"ConwayUtxowFailure (ScriptWitnessNotValidatingUTXOW (NonEmptySet (fromList [ScriptHash \\\"a9d67…"
+    },
+    {
+      "kind": "tx",
+      "label": "campaign-1",
+      "what": "Campaign grant 1 of 3: 20 ADA over 30 days, NFT to the buyer",
+      "hash": "a9d92367c10a13387c344c24aee1247baf4d34b814f9a6069043bde323d50489",
+      "fee": "216082",
+      "sizeBytes": 1298,
+      "mem": "38969",
+      "steps": "18583808"
+    },
+    {
+      "kind": "tx",
+      "label": "campaign-2",
+      "what": "Campaign grant 2 of 3: 20 ADA over 30 days, NFT to the treasury",
+      "hash": "edc5760421e554f0f69a10b4e439a6383a28cde726f4e06436a27272ee91823a",
+      "fee": "220922",
+      "sizeBytes": 1408,
+      "mem": "38969",
+      "steps": "18583808"
+    },
+    {
+      "kind": "tx",
+      "label": "campaign-3",
+      "what": "Campaign grant 3 of 3: 20 ADA over 30 days, NFT to the seller",
+      "hash": "69c94932d89a732199ed005cecf84cca076595c5fa98ec785ac40f1b652f590b",
+      "fee": "216082",
+      "sizeBytes": 1298,
+      "mem": "38969",
+      "steps": "18583808"
+    }
+  ]
+}

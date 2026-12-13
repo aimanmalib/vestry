@@ -62,7 +62,7 @@
   ]
  },
  {
-  "text": "Vestry · Cardano DevX Hackathon 2026\nWhat runs today\n\nThree validators, a web app and a specification with nine invariants.\n\n97\nAiken tests\n72\noff-chain unit tests\n16\noff-chain tests on a Yaci devnet\n66\nweb app tests\n\nCreate, claim, list, cancel and buy run from the browser in an end-to-end test on a local devnet. CI runs every unit and devnet suite on every push. Deploying to preprod.",
+  "text": "Vestry · Cardano DevX Hackathon 2026\nWhat runs today\n\nThree validators, a web app and a specification with nine invariants.\n\n97\nAiken tests\n107\noff-chain unit tests\n16\ntransactions in the preprod proof run\n8\nattacks refused on preprod\n\nLive on preprod: grant, claim, list, buy, pause, cancel and a three-recipient campaign, each linked in docs/preprod-proof.md with its fee and size. CI runs every unit and devnet suite on every push.",
   "links": []
  },
  {
