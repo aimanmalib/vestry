@@ -1,0 +1,30 @@
+{
+  "network": "preprod",
+  "members": [
+    "3dbe7b1cc01825b8c731f9a439afab3e975e836430ebd7f80a460c11",
+    "8bb3cf163a953be3bdec54086821e7864c69c1b1d9ab3892a46ab4d7",
+    "926138d4343f7b2ed003f982ef8bc0a2385809fb81c22f9c3679a9f6"
+  ],
+  "threshold": 2,
+  "configSeed": {
+    "txHash": "052e38d633f09518c786829d7c7bfc5a3a7980407241abd6072f6daf50ccc1a4",
+    "outputIndex": 2
+  },
+  "walletSeed": {
+    "txHash": "374062e32617fc5f1ffa786b3441256360915b12bb0c04be7182bc49088f266e",
+    "outputIndex": 0
+  },
+  "walletTokenName": "7472656173757279",
+  "addresses": {
+    "wallet": "addr_test1wr5rfjx5hlfzqyle6469hzzckunhyvdqr8qg7ncgj06n4nc74mk42",
+    "multisig": "addr_test1wrjelf04trk9k3ppx9vn9r6f3s9vmtpeat4zf95y02tmakq0ka5x7",
+    "config": "addr_test1wzts6ynmdlpn48v5gxssdnq898jtyvpce7agxgt29wulzzq76uadt"
+  },
+  "txs": {
+    "register": "374062e32617fc5f1ffa786b3441256360915b12bb0c04be7182bc49088f266e",
+    "create": "af41fa5d04e17f89f5062fa0e6fff5ad3ad78d195f2fdd8ffc58113c34c75cf2",
+    "deposit-a680ea42": "6fbf2ec542642862b446bd934c3ee0cd8e152124c362c784582aae84f3700f3a",
+    "claim-a680ea42": "35ec8b066bf0a84d784e746844e13110055c983e0f7161a9c6078b4117e9faa7",
+    "list-a680ea42": "234c00d4f5e9aca8e6bd880cf917ea3a718b5241f8e3e4569aad1c2139fd10be"
+  }
+}

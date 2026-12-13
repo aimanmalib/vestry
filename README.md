@@ -8,7 +8,7 @@
 <a href="https://vestry.sasateguh.com"><b>live demo on preprod</b></a> · <a href="docs/pitch.pdf">Pitch (PDF)</a> · <a href="#run-it">Run it</a> · <a href="#known-limits">Limits</a> · <a href="#bahasa-melayu">Bahasa Melayu</a><br>
 Built in Malaysia by <a href="https://aimanmalib.com">Aiman Malib</a> · <a href="https://sasateguh.com">Sasa Teguh</a></p>
 
-Three validators, 97 Aiken tests and 16 off-chain tests on a local Yaci devnet run on every push to `master`.
+Three validators, 97 Aiken tests and 22 off-chain tests on a local Yaci devnet run on every push to `master`.
 
 <p align="center"><img src="docs/images/screenshot-desktop.png" width="640" alt="Vestry market on desktop with three preprod listings"> <img src="docs/images/screenshot-mobile.png" width="180" alt="Vestry preprod listings on iPhone"></p>
 
@@ -54,6 +54,7 @@ A vesting grant pays one fixed beneficiary. Someone who holds a grant and needs 
 | Settings validator | Unchanged. One Settings UTxO holds `pause_protocol`, `market_fee_bps` and the treasury address. `market` reads it as a reference input on every buy. |
 | `authorization` | Cancelling a listing checks the seller with the library's pluggable authorization. |
 | `withdraw_zero` | `position_holder` is a withdraw-zero validator and registers its credential with the library helper. |
+| Smart Wallet | Unchanged. A team treasury holds positions in a 2-of-3 Smart Wallet, which reads its members from a second Settings instance. See [A treasury holds a position](#a-treasury-holds-a-position). |
 | Packages | `input-output-hk/contracts-library-aiken` v0.2.0 in `on-chain/aiken.toml`, `@contracts-library/meshjs` 0.2.0 in `off-chain/package.json`. |
 
 Linear Vesting and Settings ship precompiled in `@contracts-library/meshjs`, so they are not in `blueprint/plutus.json`.
@@ -110,6 +111,26 @@ This recomputes every hash and address from `blueprint/plutus.json`, compares th
 | Campaign grant 1 of 3: 20 ADA over 30 days, NFT to the buyer | [a9d92367c1…](https://preprod.cardanoscan.io/transaction/a9d92367c10a13387c344c24aee1247baf4d34b814f9a6069043bde323d50489) | 0.216082 | 1 298 |
 | All: 16 transactions, 8 refused attacks | [docs/preprod-proof.md](docs/preprod-proof.md) | 4.774582 | |
 
+## A treasury holds a position
+
+A team treasury can hold a position. `off-chain/src/treasury.ts` keeps it in a ContractsLibrary Smart Wallet that needs 2 of 3 member signatures to spend. The same three keys form a native 2-of-3 script. That script is the wallet's admin, the seller credential of the treasury's listings and the address that receives the sale price. No single key can move the position, cancel its listing or spend the proceeds.
+
+- **Receive.** The wallet has no depositor scripts, so anyone can add value to it. Moving a position in needs no member signature.
+- **Claim.** The claim spends the wallet with the Smart Wallet's `Deposit` action. `position_holder` sees the NFT on the wallet input, and the vested value goes back into the wallet. Anyone can send this transaction, and the value can only go to the treasury.
+- **List and cancel.** A Smart Wallet spend signed by two members moves the NFT to `market`. Cancel needs the 2-of-3 script and puts the NFT back with a `Deposit`.
+
+`just -f off-chain/Justfile treasury <action>` runs `create`, `deposit`, `claim`, `list`, `cancel` and `show`. The devnet test `off-chain/src/treasury.integration.test.ts` runs the whole flow, ending with a buyer whose payment goes to the 2-of-3 address. It also checks that one member alone cannot list or cancel. No Vestry validator changed: `verify-deployment` passes before and after.
+
+The `kept` position on preprod went through it. The record is `deployments/preprod-treasury.json`.
+
+| Step | Transaction | Fee (ADA) | Size (bytes) |
+| --- | --- | --- | --- |
+| Register the 2-of-3 script's stake credential, for its withdraw-0 | [374062e326…](https://preprod.cardanoscan.io/transaction/374062e32617fc5f1ffa786b3441256360915b12bb0c04be7182bc49088f266e) | 0.166997 | 263 |
+| Launch the wallet's 2-of-3 config and mint the Smart Wallet, signed by two members | [af41fa5d04…](https://preprod.cardanoscan.io/transaction/af41fa5d04e17f89f5062fa0e6fff5ad3ad78d195f2fdd8ffc58113c34c75cf2) | 0.613233 | 9 804 |
+| Move the `kept` position NFT into the treasury | [6fbf2ec542…](https://preprod.cardanoscan.io/transaction/6fbf2ec542642862b446bd934c3ee0cd8e152124c362c784582aae84f3700f3a) | 0.470130 | 6 567 |
+| Claim 27.962037 tADA into the treasury, with no member signature | [35ec8b066b…](https://preprod.cardanoscan.io/transaction/35ec8b066bf0a84d784e746844e13110055c983e0f7161a9c6078b4117e9faa7) | 0.645092 | 9 802 |
+| List the position at 245 tADA, signed by two members (the grant holds 272.04 tADA) | [234c00d4f5…](https://preprod.cardanoscan.io/transaction/234c00d4f5e9aca8e6bd880cf917ea3a718b5241f8e3e4569aad1c2139fd10be) | 0.499367 | 7 034 |
+
 ## Run it
 
 You need `just`, Aiken v1.1.24, Node 22 and Java 21 (for Yaci DevKit).
@@ -140,8 +161,8 @@ just -f off-chain/Justfile set-fee 100     # market fee in basis points, capped 
 | Suite | Tests |
 | --- | --- |
 | Aiken, `on-chain/` | 97 (94 unit, 3 property) |
-| Off-chain unit, `off-chain/` | 111 |
-| Off-chain on a Yaci devnet | 16 |
+| Off-chain unit, `off-chain/` | 119 |
+| Off-chain on a Yaci devnet | 22 |
 | Web app, `frontend/` | 91 |
 
 CI runs all four suites on every push with a real Yaci devnet and `CARDANO_INIT_REQUIRE_DEVNET=1`, so a skipped devnet fails the run.
@@ -190,6 +211,8 @@ The specification states the invariants and maps each one to named tests.
 - A campaign of N recipients is N transactions, because `position_mint` mints one NFT per transaction.
 - The Settings admin key can pause buying and change the fee up to the 5% cap. Cancel and claim never depend on it.
 - Only grants created with `position_holder` as beneficiary are positions. A grant already locked to a wallet cannot be converted.
+- A Smart Wallet takes value only in a transaction that spends it. A buyer's payment sent to its address would be locked for good, so a treasury's sale price goes to the 2-of-3 script's address instead. Two members sign to spend it from there.
+- Treasury transactions carry the Smart Wallet script inline: 6.5 to 9.8 KB and up to 0.65 ADA in fees on preprod.
 
 ## Repository layout
 

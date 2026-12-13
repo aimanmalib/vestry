@@ -122,6 +122,17 @@ off-chain Buy builder sets the upper bound to chain time + `BUY_TTL_MS`
   (`DEFAULT_APPLY_DELAY_MS`), so a pause or fee change sits on-chain as
   pending before it takes effect.
 
+### Treasury (off-chain only, no new validator)
+
+A team treasury holds positions in a contracts-library **Smart Wallet** with
+members M = 2 of N = 3, read from an untyped Settings instance of its own. A
+native 2-of-3 script of the same keys is the wallet's admin, the
+`seller_auth` of its listings and its listings' `seller_payout`. Deposits
+(receiving an NFT, claiming) need no signature and only add value; a spend
+(listing) needs two member signatures. A buyer's payment cannot go to the
+wallet itself: a Smart Wallet only takes value in a transaction that spends
+it. See `off-chain/src/treasury.ts` and [decisions D31](../docs/decisions.md).
+
 ## State machine of a position
 
 ```
@@ -155,6 +166,10 @@ on the locker's cancel.
 | Cancel listing | listing | — | NFT back | `market` |
 | Close | NFT input | NFT `−1` | — | `position_mint` |
 | Demo mint | wallet | `tVEST` | to wallet | native script `sig` |
+| Treasury create | two seed UTxOs | config Settings NFT, Smart Wallet NFT | config Settings, wallet | Settings, Smart Wallet mint; 2-of-3 native script (withdraw-0) |
+| Treasury deposit / claim | wallet (`Deposit`); for a claim also the grant | — | wallet with more value; grant remainder | Smart Wallet; for a claim also Linear Vesting, `position_holder.withdraw` |
+| Treasury list | wallet (`Spend`) | — | listing at `market`; wallet with less value | Smart Wallet (2 member signatures, config as reference input) |
+| Treasury cancel | listing, wallet (`Deposit`) | — | wallet with the NFT back | `market`, Smart Wallet; 2-of-3 native script (withdraw-0) |
 
 ## Must accept
 

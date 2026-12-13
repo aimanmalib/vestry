@@ -31,6 +31,7 @@ import {
 import { buildDemoMint, demoTokenAsset, walletPaymentKeyHash } from "./demo-token.js";
 import { type ListingUtxo, MarketContract } from "./market.js";
 import { PositionContract } from "./position.js";
+import { treasuryCommand } from "./treasury-cli.js";
 import {
   assertFeeBps,
   chainTime,
@@ -555,12 +556,17 @@ async function main(): Promise<void> {
     case "campaign-report":
       await campaignReportCommand(args[0]);
       break;
+    case "treasury": {
+      const { market, positions } = await connectMarket();
+      await treasuryCommand({ env: requireEnv(), market, positions, positionArg: (a) => positionArg(positions, a) }, args);
+      break;
+    }
     default:
       throw new Error(
         `Unknown command "${command}". ` +
           "Use: status | settings-init | pause | unpause | set-fee | " +
           "holder-register | demo-mint | grant-create | grant-claim | grant-close | health | " +
-          "listings | market-list | market-buy | market-cancel | campaign-create | campaign-report",
+          "listings | market-list | market-buy | market-cancel | campaign-create | campaign-report | treasury",
       );
   }
 }

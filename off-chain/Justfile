@@ -100,6 +100,13 @@ market-cancel position: _install
 clean:
     @rm -rf node_modules dist
 
+# A 2-of-3 Smart Wallet treasury that holds positions. Members are accounts
+# 1-3 of MNEMONIC; account 0 pays. <action>: create | deposit <position> |
+# claim <position> | list <position> <price> | cancel <position> | show.
+# Saves ../deployments/<network>-treasury.json.
+treasury action="show" *args="": _install
+    npx tsx src/cli.ts treasury {{action}} {{args}}
+
 # Create a vesting reward campaign: one grant per row of <csv> (columns
 # address,amount; amount in lovelace), all vesting over <duration> ms from now,
 # locked by your wallet. One transaction per grant; progress is saved to

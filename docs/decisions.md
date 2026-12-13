@@ -609,3 +609,38 @@ The repository is licensed under the Apache License 2.0. `LICENSE` is the unmodi
 - Koios sometimes answered with empty or failed reads during these runs (one
   "not listed", one "Unbacked", one failed protocol-parameter fetch). Each
   command succeeded when run again unchanged.
+
+## D31 — A 2-of-3 Smart Wallet treasury holds positions (2026-12-13)
+
+- `off-chain/src/treasury.ts` keeps positions in a ContractsLibrary Smart
+  Wallet (`@contracts-library/meshjs` 0.2.0, unchanged) with members M = 2 of
+  N = 3. No Vestry validator changed; `verify-deployment` passed before and
+  after the preprod run.
+- The wallet reads its members from a Settings UTxO. The typed Settings
+  validator only accepts values shaped `Constr(0, [_])` and `WalletConfig`
+  has two fields, so the treasury launches its own untyped Settings instance.
+  It is separate from the market's Settings.
+- The same three keys form a native 2-of-3 script, registered as a stake
+  credential (2 ADA deposit). It is the wallet's admin, the config Settings'
+  propose and apply credential, and the `seller_auth` of the treasury's
+  listings (the library's `is_authorized` accepts a script credential when its
+  withdrawal is in the transaction). An admin key would let one member close
+  the wallet and take everything, so the admin is the script.
+- A claim spends the wallet with `Deposit`. The library's deposit check needs
+  no signature when the wallet has no depositor scripts, and it only lets the
+  wallet's value grow. `position_holder` accepts the claim because the wallet
+  input holds the NFT. Claiming for the treasury is therefore open to anyone,
+  and the claimed value can only go into the wallet.
+- A Smart Wallet rejects any output at its payment credential without its NFT
+  in a spend, and an output sent there by another transaction could never be
+  spent. A buyer's payment therefore cannot go to the wallet. The treasury's
+  listings pay the 2-of-3 script's address (`seller_payout`). This is in the
+  README "Known limits".
+- Members on preprod are accounts 1, 2 and 3 of the deployer's mnemonic, so
+  the run needed no new secret. The record (seeds, members, addresses,
+  hashes) is `deployments/preprod-treasury.json`; a devnet run writes
+  `deployments/devnet-treasury.json`, which git ignores.
+- Koios again answered some reads empty or failed (the wallet UTxO, one cost
+  model fetch, one address index wait). The treasury asks an empty answer
+  again up to four times, and the CLI saves each hash right after submit.
+

@@ -13,6 +13,7 @@ export * from "./position.js";
 export * from "./position-health.js";
 export * from "./listing-value.js";
 export * from "./settings.js";
+export * from "./treasury.js";
 export * from "./campaign.js";
 export * from "./demo-token.js";
 export * from "./network.js";

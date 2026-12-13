@@ -41,3 +41,4 @@ off-chain/*.campaign.json
 /deploy/hos.env
 /deploy/CURRENT_TAG
 /deploy/PREVIOUS_TAG
+/deployments/devnet-treasury.json

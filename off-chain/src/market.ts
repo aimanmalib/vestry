@@ -344,6 +344,9 @@ export class MarketContract {
     return { utxo, ...decodeSettings(utxo.output.plutusData!, this.positions.networkId) };
   }
 
+  /** The current Settings value (fee, treasury, kill switch). */
+  currentParams = async () => (await this.settingsState()).state.params;
+
   /** Every well-formed listing at the market address (others are skipped). */
   listings = async (): Promise<ListingUtxo[]> => {
     const utxos = await this.provider.fetchAddressUTxOs(this.address);
