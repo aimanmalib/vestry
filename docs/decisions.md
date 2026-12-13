@@ -644,3 +644,21 @@ The repository is licensed under the Apache License 2.0. `LICENSE` is the unmodi
   model fetch, one address index wait). The treasury asks an empty answer
   again up to four times, and the CLI saves each hash right after submit.
 
+
+## D32 — The first screen shows a real listing and labels the chart (2026-12-13)
+
+- The Market hero now carries a second action, "See the proof run", next to
+  "Connect wallet". It opens `docs/preprod-proof.md`. With a wallet connected,
+  the first action becomes "My positions".
+- One real listing sits in the first screen: the backed, Healthy listing with
+  the largest discount below its grant (`frontend/src/featured.ts`, pure and
+  tested). Token grants and unread values only win when nothing else
+  qualifies. With nothing listed, no card is shown. The empty market keeps the
+  "Example" row.
+- The schedule chart has a time axis. "Today" sits under the now line, and
+  the window's start and end dates show when they do not collide with it. A
+  legend names the line, the unlocked area and today. The example lanes have
+  no dates.
+- Below 960 px the hero is one column in this order: title, who it is for,
+  actions, the listing, the chart, then the longer copy and the strip. On an
+  iPhone 13 the listing card fits in the first screen.

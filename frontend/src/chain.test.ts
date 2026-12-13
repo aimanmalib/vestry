@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { hasBundledBlueprint, listingData, type Listing } from "vestry-off-chain";
 
 import { listingsIn, positionNamesIn, protocolAddresses, readMarket, readPositions, scheduleOf, type ChainReader } from "./chain";
-import { lanesFor } from "./components/VestingField";
+import { axisLabelsFit, lanesFor } from "./components/VestingField";
 import { tipTime } from "./reader";
 import { routeOf } from "./route";
 
@@ -70,6 +70,23 @@ describe("lanesFor", () => {
     expect(lanes[0].start).toBeGreaterThan(0);
     expect(lanes[0].end).toBeLessThan(now);
     expect(now).toBeLessThan(1);
+  });
+  it("returns the real time window for axis dates, none for the examples", () => {
+    expect(lanesFor([], T0).window).toBeNull();
+    const { window } = lanesFor([{ start: T0, end: T0 + 1000, recovery: T0 + 5000, vested: 0 }], T0 + 2000);
+    expect(window!.from).toBeLessThan(T0);
+    expect(window!.to).toBeGreaterThan(T0 + 2000);
+  });
+});
+
+describe("axisLabelsFit", () => {
+  const widths = { start: 60, end: 60, now: 40 };
+  it("keeps both dates when Today sits in the middle", () => {
+    expect(axisLabelsFit({ left: 0, right: 400, now: 200 }, widths)).toEqual({ start: true, end: true });
+  });
+  it("drops the date Today would overlap", () => {
+    expect(axisLabelsFit({ left: 0, right: 400, now: 50 }, widths)).toEqual({ start: false, end: true });
+    expect(axisLabelsFit({ left: 0, right: 400, now: 370 }, widths)).toEqual({ start: true, end: false });
   });
 });
 

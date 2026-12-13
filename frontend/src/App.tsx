@@ -127,6 +127,7 @@ export function App() {
               retry={() => void retryMarket()}
               actions={actions}
               wallet={wallet}
+              onWallet={setWallet}
             />
           )}
           {route === "positions" && (

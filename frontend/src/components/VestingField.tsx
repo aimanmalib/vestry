@@ -21,9 +21,14 @@ const EXAMPLE: Lane[] = [
 ];
 const EXAMPLE_NOW = 0.47;
 
-/** Map real schedules onto 0…1 of a shared window (pure; tested). */
-export function lanesFor(schedules: Schedule[], now: number): { lanes: Lane[]; now: number } {
-  if (schedules.length === 0) return { lanes: EXAMPLE, now: EXAMPLE_NOW };
+export type Window = { from: number; to: number };
+
+/**
+ * Map real schedules onto 0…1 of a shared window (pure; tested). `window`
+ * is the real time span the axis covers, or null for the example lanes.
+ */
+export function lanesFor(schedules: Schedule[], now: number): { lanes: Lane[]; now: number; window: Window | null } {
+  if (schedules.length === 0) return { lanes: EXAMPLE, now: EXAMPLE_NOW, window: null };
   const lo = Math.min(now, ...schedules.map((s) => s.start));
   const hi = Math.max(now, ...schedules.map((s) => s.end));
   const pad = (hi - lo) * 0.08 || 1;
@@ -33,14 +38,34 @@ export function lanesFor(schedules: Schedule[], now: number): { lanes: Lane[]; n
   return {
     lanes: schedules.map((s) => ({ start: at(s.start), end: at(s.end), recovery: Math.min(1, at(s.recovery)) })),
     now: at(now),
+    window: { from: a, to: a + span },
   };
 }
+
+/**
+ * Which axis labels fit (pure; tested): "Today" under the now line always,
+ * and the window's start and end dates when they do not collide with it.
+ * Positions are in pixels along the axis; `widths` are measured label widths.
+ */
+export function axisLabelsFit(axis: { left: number; right: number; now: number }, widths: { start: number; end: number; now: number }, gap = 12) {
+  const nowLeft = axis.now - widths.now / 2;
+  const nowRight = axis.now + widths.now / 2;
+  return {
+    start: axis.left + widths.start + gap <= nowLeft,
+    end: axis.right - widths.end - gap >= nowRight,
+  };
+}
+
+/** Axis label size in CSS pixels; matches the --small type step. */
+const labelPx = 12;
 
 function cssVar(el: Element, name: string) {
   return getComputedStyle(el).getPropertyValue(name).trim();
 }
 
-export function VestingField({ schedules, now, label }: { schedules: Schedule[]; now: number; label: string }) {
+export function VestingField(props: { schedules: Schedule[]; now: number; label: string; axis: { today: string; date: (ms: number) => string } }) {
+  const { schedules, now, label } = props;
+  const { today, date } = props.axis;
   const ref = useRef<HTMLCanvasElement>(null);
   const real = schedules.length > 0;
 
@@ -49,7 +74,7 @@ export function VestingField({ schedules, now, label }: { schedules: Schedule[];
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const { lanes, now: nowAt } = lanesFor(schedules, now);
+    const { lanes, now: nowAt, window: span } = lanesFor(schedules, now);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
     let raf = 0;
@@ -71,10 +96,12 @@ export function VestingField({ schedules, now, label }: { schedules: Schedule[];
       const accent = cssVar(canvas, "--accent");
       const soft = cssVar(canvas, "--accent-soft");
       const rule = cssVar(canvas, "--rule");
+      const muted = cssVar(canvas, "--muted");
       ctx.clearRect(0, 0, w, h);
       const padX = 16;
-      const top = 20;
-      const laneH = (h - top - 28) / lanes.length;
+      const top = 16;
+      const axisH = 30;
+      const laneH = (h - top - axisH) / lanes.length;
       const x = (u: number) => padX + u * (w - padX * 2);
       const intro = reduce ? 1 : Math.min(1, tick / 70);
 
@@ -84,9 +111,40 @@ export function VestingField({ schedules, now, label }: { schedules: Schedule[];
       ctx.setLineDash([3, 4]);
       ctx.beginPath();
       ctx.moveTo(x(nowAt), 8);
-      ctx.lineTo(x(nowAt), h - 18);
+      ctx.lineTo(x(nowAt), h - axisH + 4);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // time axis: "Today" under the now line, the window's dates at the ends
+      const yAxis = h - axisH + 0.5;
+      ctx.strokeStyle = rule;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x(0), yAxis);
+      ctx.lineTo(x(1), yAxis);
+      ctx.stroke();
+      ctx.font = `600 ${labelPx}px ${cssVar(canvas, "--font")}`;
+      ctx.textBaseline = "alphabetic";
+      const yText = h - 10;
+      const startText = span ? date(span.from) : "";
+      const endText = span ? date(span.to) : "";
+      const fit = axisLabelsFit(
+        { left: x(0), right: x(1), now: x(nowAt) },
+        { start: ctx.measureText(startText).width, end: ctx.measureText(endText).width, now: ctx.measureText(today).width },
+      );
+      ctx.fillStyle = muted;
+      if (span && fit.start) {
+        ctx.textAlign = "left";
+        ctx.fillText(startText, x(0), yText);
+      }
+      if (span && fit.end) {
+        ctx.textAlign = "right";
+        ctx.fillText(endText, x(1), yText);
+      }
+      ctx.fillStyle = accent;
+      ctx.textAlign = "center";
+      const half = ctx.measureText(today).width / 2;
+      ctx.fillText(today, Math.min(x(1) - half, Math.max(x(0) + half, x(nowAt))), yText);
 
       lanes.forEach((lane, i) => {
         const yLow = top + laneH * (i + 1) - laneH * 0.18;
@@ -182,7 +240,7 @@ export function VestingField({ schedules, now, label }: { schedules: Schedule[];
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [schedules, now]);
+  }, [schedules, now, today, date]);
 
   return real ? (
     <canvas ref={ref} className="field" role="img" aria-label={label} />

@@ -231,6 +231,7 @@ p {
   font-size: 15px;
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
   transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -276,8 +277,19 @@ p {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   gap: calc(var(--u) * 6);
-  align-items: center;
+  align-items: start;
   padding-block: calc(var(--section) * 1.1) var(--section);
+}
+
+.hero-copy,
+.hero-side {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+}
+
+.hero-side {
+  gap: calc(var(--u) * 2);
 }
 
 .hero-title {
@@ -287,11 +299,35 @@ p {
   line-height: 0.95;
 }
 
+.hero-who {
+  margin-top: calc(var(--u) * 2.5);
+  max-width: 30em;
+  font-size: calc(var(--body) * 1.15);
+  font-weight: 560;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 1.5);
+  margin-top: calc(var(--u) * 3.5);
+}
+
+.hero-actions .btn {
+  max-width: 100%;
+}
+
+.hero-detail {
+  margin-top: calc(var(--u) * 5);
+  min-width: 0;
+}
+
 .hero-body {
-  margin-top: calc(var(--u) * 3);
   max-width: 34em;
   color: var(--muted);
-  font-size: calc(var(--body) * 1.08);
+  font-size: calc(var(--body) * 1.05);
 }
 
 .hero-field {
@@ -302,10 +338,110 @@ p {
 .field {
   display: block;
   width: 100%;
-  height: clamp(240px, 32vw, 400px);
+  height: clamp(250px, 30vw, 380px);
   border: 1px solid var(--rule);
   border-radius: calc(var(--radius) * 1.6);
   background: var(--raise);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 0.75) calc(var(--u) * 2.5);
+  margin-top: calc(var(--u) * 1.5);
+  color: var(--muted);
+  font-size: var(--small);
+  line-height: 1.4;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.75);
+}
+
+.legend-item svg {
+  flex: none;
+}
+
+.legend-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.legend-fill {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
+.legend-now {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.featured {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title link"
+    "body body"
+    "worth worth";
+  gap: calc(var(--u) * 1) calc(var(--u) * 2);
+  align-items: center;
+  padding: calc(var(--u) * 2) calc(var(--u) * 2.5);
+  border: 1px solid var(--rule);
+  border-radius: calc(var(--radius) * 1.6);
+  background: var(--raise);
+}
+
+.featured-title {
+  grid-area: title;
+  font-size: var(--small);
+  color: var(--muted);
+}
+
+.featured-link {
+  grid-area: link;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.featured-body {
+  grid-area: body;
+  display: grid;
+  grid-template-columns: minmax(0, 160px) auto;
+  justify-content: space-between;
+  align-items: end;
+  gap: calc(var(--u) * 2);
+}
+
+.featured-price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.featured-price .price-unit {
+  margin-top: 0;
+}
+
+.featured-worth {
+  grid-area: worth;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px calc(var(--u) * 2);
+}
+
+.featured-worth .price-worth {
+  margin-top: 0;
+  max-width: none;
+  text-align: start;
 }
 
 .strip {
@@ -726,10 +862,44 @@ p {
 /* ---- narrow screens ---- */
 
 @media (max-width: 960px) {
+  /* One column; the real listing and the chart come before the long copy. */
   .hero {
     grid-template-columns: minmax(0, 1fr);
-    gap: calc(var(--u) * 4);
-    padding-block: calc(var(--u) * 5) calc(var(--u) * 6);
+    gap: 0;
+    padding-block: calc(var(--u) * 4) calc(var(--u) * 6);
+  }
+
+  .hero-copy,
+  .hero-side {
+    display: contents;
+  }
+
+  .hero-title {
+    order: 1;
+  }
+
+  .hero-who {
+    order: 2;
+  }
+
+  .hero-actions {
+    order: 3;
+    margin-top: calc(var(--u) * 2.5);
+  }
+
+  .featured {
+    order: 4;
+    margin-top: calc(var(--u) * 3);
+  }
+
+  .hero-field {
+    order: 5;
+    margin-top: calc(var(--u) * 3);
+  }
+
+  .hero-detail {
+    order: 6;
+    margin-top: calc(var(--u) * 4);
   }
 }
 

@@ -14,6 +14,8 @@ import { Ramp } from "./Ramp";
 export const ADA_TICKER = "tADA";
 
 export function PositionLine(props: {
+  /** DOM id, so a link can jump to this row. */
+  id?: string;
   name: string;
   policyId: string;
   health: PositionReport;
@@ -28,7 +30,7 @@ export function PositionLine(props: {
   const href = tokenUrl(config, policyId + name);
   const pct = schedule ? percent(schedule.vested) : "0";
   return (
-    <li className="line">
+    <li className="line" id={props.id}>
       <div className="line-ramp">
         <Ramp schedule={schedule} label={schedule ? t("position.vested", { pct }) : t("position.noGrant")} />
         {schedule && <span className="line-pct">{t("position.vested", { pct })}</span>}

@@ -17,7 +17,8 @@ export async function connect(page: Page, path: string, prepare?: (wallet: MeshW
   if (prepare) await prepare(wallet, address);
   const test = await installTestWallet(page, wallet, address);
   await page.goto(path);
-  await page.getByRole("button", { name: "Connect wallet" }).click();
+  // The Market hero repeats the button; use the one in the header on every page.
+  await page.locator(".top-wallet").getByRole("button", { name: "Connect wallet" }).click();
   await page.getByRole("button", { name: TEST_WALLET_NAME }).click();
   await expect(page.getByRole("button", { name: "Disconnect" })).toBeVisible();
   return test;

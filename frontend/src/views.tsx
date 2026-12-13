@@ -11,10 +11,13 @@ import { Faq, Guarantees, HowItWorks, OnChain } from "./components/Explainer";
 import { ADA_TICKER, PositionLine } from "./components/PositionLine";
 import { LoadError, Notice, Reading } from "./components/States";
 import { useTx } from "./components/TxDialog";
+import { Ramp } from "./components/Ramp";
 import { VestingField } from "./components/VestingField";
+import { WalletButton } from "./components/WalletButton";
 import { config } from "./config";
 import type { Deployment } from "./deployment";
-import { ada, amount, bpsPercent, clock, date, short } from "./format";
+import { featuredListing, listingAnchor } from "./featured";
+import { ada, amount, bpsPercent, clock, date, percent, short } from "./format";
 import { unlockLine, valueHeadline } from "./listingValue";
 import { parseAda } from "./grantForm";
 import { hrefOf } from "./route";
@@ -38,7 +41,7 @@ function Strip({ settings }: { settings: Params | null | undefined }) {
       </div>
       <div>
         <dt>{t("strip.fee")}</dt>
-        <dd className="mono">{settings ? t("strip.feeValue", { fee: bpsPercent(settings.marketFeeBps) }) : t("strip.unknown")}</dd>
+        <dd className={settings ? "mono" : undefined}>{settings ? t("strip.feeValue", { fee: bpsPercent(settings.marketFeeBps) }) : t("strip.unknown")}</dd>
       </div>
       <div>
         <dt>{t("strip.trading")}</dt>
@@ -57,21 +60,61 @@ export function MarketView(props: {
   retry: () => void;
   actions: Actions | null;
   wallet: WalletSession | null;
+  onWallet: (s: WalletSession | null) => void;
 }) {
   const data = shown(props.market);
   const rows = data?.rows ?? [];
   const schedules = rows.flatMap((r) => (r.schedule ? [r.schedule] : []));
+  const featured = featuredListing(rows);
   return (
     <>
       <section className="hero">
         <div className="hero-copy">
           <h1 className="hero-title">{t("hero.title")}</h1>
-          <p className="hero-body">{t("hero.body")}</p>
-          <Strip settings={props.settings} />
+          <p className="hero-who">{t("hero.who")}</p>
+          <div className="hero-actions">
+            {props.wallet ? (
+              <a className="btn btn--primary" href={hrefOf("positions")}>
+                {t("hero.mine")}
+              </a>
+            ) : (
+              <WalletButton session={null} onSession={props.onWallet} />
+            )}
+            <a className="btn btn--ghost" href={config.proofUrl}>
+              {t("hero.proof")}
+            </a>
+          </div>
+          <div className="hero-detail">
+            <p className="hero-body">{t("hero.body")}</p>
+            <Strip settings={props.settings} />
+          </div>
         </div>
-        <figure className="hero-field">
-          <VestingField schedules={schedules} now={data?.now ?? Date.now()} label={t("hero.fieldLabel")} />
-        </figure>
+        <div className="hero-side">
+          <figure className="hero-field">
+            <VestingField schedules={schedules} now={data?.now ?? Date.now()} label={t("hero.fieldLabel")} axis={{ today: t("hero.today"), date }} />
+            <figcaption className="legend">
+              <span className="legend-item">
+                <svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true">
+                  <path className="legend-line" d="M1 9H6L16 1H21" />
+                </svg>
+                {schedules.length > 0 ? t("hero.legendLine") : t("hero.legendExample")}
+              </span>
+              <span className="legend-item">
+                <svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true">
+                  <path className="legend-fill" d="M1 9L13 1V9Z" />
+                </svg>
+                {t("hero.legendUnlocked")}
+              </span>
+              <span className="legend-item">
+                <svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true">
+                  <path className="legend-now" d="M5 0V12" />
+                </svg>
+                {t("hero.legendToday")}
+              </span>
+            </figcaption>
+          </figure>
+          {featured && <FeaturedCard row={featured} />}
+        </div>
       </section>
 
       <section className="list-section" aria-labelledby="market-title">
@@ -87,6 +130,43 @@ export function MarketView(props: {
       <OnChain addrs={props.addrs} deployment={props.deployment} />
       <Faq />
     </>
+  );
+}
+
+/** Scroll to a row without touching the hash, which carries the route. */
+function jumpTo(e: { preventDefault: () => void }, id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  e.preventDefault();
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+}
+
+/** One real listing in the first screen: price, how it compares with its grant, and a link to its row. */
+function FeaturedCard({ row }: { row: MarketRow }) {
+  const pct = row.schedule ? percent(row.schedule.vested) : "0";
+  return (
+    <aside className="featured" aria-labelledby="featured-title">
+      <p id="featured-title" className="featured-title">
+        {t("hero.featured")}
+      </p>
+      <div className="featured-body">
+        <Ramp schedule={row.schedule} label={row.schedule ? t("position.vested", { pct }) : t("position.noGrant")} />
+        <p className="featured-price">
+          <span className="price-value mono">{ada(row.listing.priceLovelace)}</span>
+          <span className="price-unit">{ADA_TICKER}</span>
+        </p>
+      </div>
+      {row.value && (
+        <p className="featured-worth">
+          <span className={row.value.kind === "ada" && row.value.discountBps >= 10 ? "price-worth price-worth--below" : "price-worth"}>{valueHeadline(row.value, ADA_TICKER)}</span>
+          <span className="price-fee">{unlockLine(row.value)}</span>
+        </p>
+      )}
+      <a className="featured-link" href={`#${listingAnchor(row.ref)}`} onClick={(e) => jumpTo(e, listingAnchor(row.ref))}>
+        {t("hero.featuredOpen")}
+      </a>
+    </aside>
   );
 }
 
@@ -129,6 +209,7 @@ function MarketBody(props: {
       {props.rows.map((r) => (
         <PositionLine
           key={`${r.ref.txHash}#${r.ref.outputIndex}`}
+          id={listingAnchor(r.ref)}
           name={r.name}
           policyId={policyId}
           health={r.health}
