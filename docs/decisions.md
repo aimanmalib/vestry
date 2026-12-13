@@ -691,3 +691,6 @@ The repository is licensed under the Apache License 2.0. `LICENSE` is the unmodi
   wallet, and the proof run for every transaction and refused attack.
 - The README also gets a criteria-to-evidence table and a list of what is
   new and what is reused, with licenses.
+- Frontend tests run with a 30 s timeout. Deriving script addresses applies
+  script parameters, which is CPU-bound; on a busy machine one test passed
+  the 5 s default and failed.

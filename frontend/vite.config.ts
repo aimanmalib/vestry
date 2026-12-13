@@ -76,5 +76,6 @@ export default defineConfig(({ mode }) => ({
   server: { fs: { allow: [".."] }, proxy: koiosProxy },
   preview: { proxy: koiosProxy },
   build: { target: "es2022", sourcemap: false, chunkSizeWarningLimit: 6000 },
-  test: { environment: "node", include: ["src/**/*.test.ts"] },
+  // Some tests apply script parameters, which is CPU-bound; 5 s is too short on a busy machine.
+  test: { environment: "node", include: ["src/**/*.test.ts"], testTimeout: 30_000 },
 }));
