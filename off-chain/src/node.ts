@@ -9,6 +9,7 @@ import {
   YaciProvider,
 } from "@meshsdk/core";
 
+import { recordFromFile } from "./deployment.js";
 import { koiosProvider } from "./koios.js";
 import { devnetNetwork } from "./network.js";
 import { chainTime, ProtocolSettings, type SettingsDeployment } from "./settings.js";
@@ -152,9 +153,22 @@ export async function resolveNetwork(
  */
 export const DEPLOYMENT_FILE = "settings.json";
 
-export function loadDeployment(path = DEPLOYMENT_FILE): SettingsDeployment | null {
-  if (!existsSync(path)) return null;
-  return JSON.parse(readFileSync(path, "utf-8")) as SettingsDeployment;
+/** The network's committed deployment record, relative to `off-chain/`. */
+export const recordFileFor = (network: string) => `../deployments/${network}.json`;
+
+/**
+ * The Settings instance the CLI binds to: the local `settings.json` (written
+ * by `settings-init`) when there is one, else the Settings of the network's
+ * committed deployment record, so a fresh checkout can drive the deployed
+ * market. Null when neither exists.
+ */
+export function loadDeployment(
+  path = DEPLOYMENT_FILE,
+  record?: string,
+): SettingsDeployment | null {
+  if (existsSync(path)) return JSON.parse(readFileSync(path, "utf-8")) as SettingsDeployment;
+  if (record === undefined || !existsSync(record)) return null;
+  return recordFromFile(JSON.parse(readFileSync(record, "utf-8"))).settings;
 }
 
 export function saveDeployment(

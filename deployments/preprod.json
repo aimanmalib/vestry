@@ -57,6 +57,8 @@
     "grant-kept": "32a76a92bdbace476af9d093a8a40d6490c124087ba8a2cc7d0090cb02e26faa",
     "list-quarter": "cc1c7556ca186f8ba961b092e1f507666a0da06b10c7e0e05d8440884cb17f12",
     "list-half-tvest": "d8eca69e0c4b4f3b45d660a86379c5a5fa67f1e706fc3d2c3917f9b3d0ec8a16",
-    "list-not-started": "32c4f357e85f929e25950fd2d2082d78377cd7668108cce9ca27e941023a2ed5"
+    "list-not-started": "32c4f357e85f929e25950fd2d2082d78377cd7668108cce9ca27e941023a2ed5",
+    "cancel-quarter": "4d57f01412db1f78b6565fde6d01339691d3f752f0754b11cdbf42204cf392bf",
+    "relist-quarter": "052e38d633f09518c786829d7c7bfc5a3a7980407241abd6072f6daf50ccc1a4"
   }
 }

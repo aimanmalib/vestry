@@ -11,6 +11,7 @@ import {
   type VestryEnv,
   loadDeployment,
   loadEnv,
+  recordFileFor,
   resolveNetwork,
   saveDeployment,
   topupOnDevnet,
@@ -90,7 +91,7 @@ async function printStatus(): Promise<void> {
     return;
   }
 
-  const deployment = loadDeployment();
+  const deployment = loadDeployment(DEPLOYMENT_FILE, recordFile(env.env));
   if (deployment === null) {
     console.log("Environment ready. No Settings instance yet; launch one with:");
     console.log("  npx tsx src/cli.ts settings-init");
@@ -116,6 +117,10 @@ function describeParams(params: Params): string {
   );
 }
 
+// A local devnet never reads a committed deployment record: it is reset often,
+// and CARDANO_NETWORK may still name a public network.
+const recordFile = (env: VestryEnv) => (env.provider.kind === "yaci" ? undefined : recordFileFor(env.network));
+
 function requireEnv(): VestryEnv {
   if (!hasBundledBlueprint()) {
     throw new Error(
@@ -135,10 +140,10 @@ function requireEnv(): VestryEnv {
 
 async function connect() {
   const env = requireEnv();
-  const deployment = loadDeployment();
+  const deployment = loadDeployment(DEPLOYMENT_FILE, recordFile(env));
   if (deployment === null) {
     throw new Error(
-      `No Settings instance (${DEPLOYMENT_FILE} missing). Launch one first: ` +
+      `No Settings instance (${DEPLOYMENT_FILE} and ${recordFileFor(env.network)} missing). Launch one first: ` +
         "npx tsx src/cli.ts settings-init",
     );
   }
@@ -340,9 +345,11 @@ async function health(arg: string | undefined): Promise<void> {
 
 async function connectMarket() {
   const env = requireEnv();
-  const deployment = loadDeployment();
+  const deployment = loadDeployment(DEPLOYMENT_FILE, recordFile(env));
   if (deployment === null) {
-    throw new Error(`No Settings instance (${DEPLOYMENT_FILE} missing). Launch one first: settings-init`);
+    throw new Error(
+      `No Settings instance (${DEPLOYMENT_FILE} and ${recordFileFor(env.network)} missing). Launch one first: settings-init`,
+    );
   }
   const { wallet, provider } = await createWalletFromEnv(env);
   const network = await resolveNetwork(env, provider);
@@ -462,7 +469,7 @@ async function campaignReportCommand(arg: string | undefined): Promise<void> {
   const env = requireEnv();
   const { provider } = await createWalletFromEnv(env);
   let listed: string[] = [];
-  if (loadDeployment() !== null) {
+  if (loadDeployment(DEPLOYMENT_FILE, recordFile(env)) !== null) {
     const { market } = await connectMarket();
     listed = (await market.listings()).map((l) => l.listing.positionName);
   }

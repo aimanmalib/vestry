@@ -591,3 +591,21 @@ The repository is licensed under the Apache License 2.0. `LICENSE` is the unmodi
 - Checked with `VITE_BLOCKFROST_PROJECT_ID=dmtr_palsu`: Demeter answered 401
   in about half a second, the footer showed the notice, and the Market listed
   the preprod listings through Koios.
+
+## D30 — The CLI reads the deployed Settings from the record; one listing below value (2026-12-13)
+
+- The off-chain CLI binds to `off-chain/settings.json` (written by
+  `settings-init`). When that file is missing and the provider is not a
+  local devnet, it now uses the Settings in `deployments/<network>.json`. A
+  fresh checkout with a funded `off-chain/.env` can run `listings`,
+  `market-list`, `market-cancel` and `market-buy` against the preprod
+  deployment without launching a new Settings instance. A devnet never reads
+  the record: it is reset often, and `CARDANO_NETWORK` may still name preprod.
+- The `quarter` listing was priced above the grant it holds (950 tADA for
+  about 900 tADA). It was cancelled (`cancel-quarter`) and listed again at
+  760 tADA (`relist-quarter`). The relist claimed what had vested in the same
+  transaction, so the grant now holds about 884.76 tADA and the listing is
+  priced below it. Both hashes are in `deployments/preprod.json`.
+- Koios sometimes answered with empty or failed reads during these runs (one
+  "not listed", one "Unbacked", one failed protocol-parameter fetch). Each
+  command succeeded when run again unchanged.
