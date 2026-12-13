@@ -29,5 +29,11 @@ dev: _install
 e2e *args: _install
     @bash e2e/run.sh {{args}}
 
+# Real transactions from the wallet in LACE_MNEMONIC; needs xvfb-run.
+# Settings: see the header of e2e/lace/lace-preprod.mjs.
+# Drive the site with Lace, a real wallet extension, on preprod.
+lace-preprod: _install
+    @xvfb-run -a -s "-screen 0 1400x1000x24" node e2e/lace/lace-preprod.mjs
+
 clean:
     @rm -rf node_modules dist dist-e2e test-results
