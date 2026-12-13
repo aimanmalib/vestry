@@ -8,7 +8,7 @@ import { protocolAddresses, readMarket, readPositions, readSettings } from "./ch
 import { Logo } from "./components/Logo";
 import { TxProvider } from "./components/TxDialog";
 import { WalletButton } from "./components/WalletButton";
-import { config, type EnvInput } from "./config";
+import { config } from "./config";
 import { CampaignView, type CampaignSources } from "./campaignView";
 import { CreateView } from "./createView";
 import { deploymentFiles, pickDeployment } from "./deployment";
@@ -25,7 +25,7 @@ export function App() {
   const [wallet, setWallet] = useState<WalletSession | null>(null);
 
   const { addrs, unavailable, reader, provider, applyDelay, deployment } = useMemo(() => {
-    const provider = createProvider(config, import.meta.env as EnvInput);
+    const provider = createProvider(config);
     const reader = createReader(config, provider);
     const deployment = pickDeployment(deploymentFiles, config.network);
     if (!deployment) {
@@ -151,6 +151,7 @@ export function App() {
           <a href={config.specUrl}>{t("footer.spec")}</a>
           <a href={config.repoUrl}>{t("footer.source")}</a>
           <span className="mono">{t("footer.build", { sha: __BUILD_SHA__ })}</span>
+          {config.fallbackFrom && <span role="status">{t("footer.fallback", { provider: config.fallbackFrom })}</span>}
         </footer>
       </div>
     </TxProvider>

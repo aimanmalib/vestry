@@ -572,3 +572,22 @@ The repository is licensed under the Apache License 2.0. `LICENSE` is the unmodi
   help. `failKind` now sorts `BadInputsUTxO` as "behind": the wallet trails
   the chain, nothing was sent, wait a minute and try again. The Lace script
   does exactly that once.
+
+## D29 — Provider keys follow the scaffold's convention (2026-12-13)
+
+- The cardano-init scaffold passes a Demeter key in
+  `VITE_BLOCKFROST_PROJECT_ID`. Before this change the app sent any key there
+  to blockfrost.io, which refuses a Demeter key.
+- Now a key starting `dmtr_` or `blockfrost1` goes to Demeter
+  (`https://<key>.cardano-<network>.blockfrost-m1.demeter.run/api/v0`, no
+  header). Any other key is a Blockfrost project id, sent as the `project_id`
+  header to the host for the app's network (not the host Mesh would derive
+  from the id's prefix). `VITE_BLOCKFROST_URL` replaces either derived URL.
+  `VITE_DEMETER_API_KEY` still works.
+- Before the first render the app makes one read from a keyed provider
+  (`probeProvider` in `reader.ts`, `providerProbeMs` in `config.ts`). On 401,
+  403, a network failure or no answer, it reads public Koios instead and the
+  footer says which provider refused. Keyless builds skip the read.
+- Checked with `VITE_BLOCKFROST_PROJECT_ID=dmtr_palsu`: Demeter answered 401
+  in about half a second, the footer showed the notice, and the Market listed
+  the preprod listings through Koios.

@@ -88,6 +88,7 @@
   "footer.spec": "Specification",
   "footer.source": "Source",
   "footer.network": "Cardano {network}",
+  "footer.fallback": "{provider} refused the key, so this page reads public Koios.",
   "skip": "Skip to content",
   "nav.create": "Create",
   "nav.security": "Security",

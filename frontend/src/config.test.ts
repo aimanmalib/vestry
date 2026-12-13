@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import en from "./i18n/en.json";
-import { KOIOS_UPSTREAMS, NETWORK_DEFAULTS, resolveConfig, tokenUrl, txUrl } from "./config";
+import { KOIOS_UPSTREAMS, NETWORK_DEFAULTS, keylessFallback, resolveConfig, tokenUrl, txUrl } from "./config";
+import { createProvider, probeProvider } from "./reader";
 
 describe("resolveConfig", () => {
   it("defaults to preprod over public Koios, with no key", () => {
@@ -50,5 +51,70 @@ describe("Koios through the app's origin", () => {
       expect(nginx).toContain(`location ^~ /koios/${network}/`);
       expect(nginx).toContain(`proxy_pass ${KOIOS_UPSTREAMS[network]}/;`);
     }
+  });
+});
+
+describe("provider keys, as the cardano-init scaffold passes them", () => {
+  const demeterHost = (key: string, network = "preprod") => `https://${key}.cardano-${network}.blockfrost-m1.demeter.run/api/v0`;
+
+  it("sends a dmtr_ key in VITE_BLOCKFROST_PROJECT_ID to Demeter, with no project_id header", () => {
+    const p = resolveConfig({ VITE_BLOCKFROST_PROJECT_ID: "dmtr_abc123" }).provider;
+    expect(p).toEqual({ kind: "blockfrost", url: demeterHost("dmtr_abc123"), label: "Demeter" });
+  });
+
+  it("sends an older blockfrost1 key to Demeter on the configured network", () => {
+    const p = resolveConfig({ VITE_CARDANO_NETWORK: "preview", VITE_BLOCKFROST_PROJECT_ID: "blockfrost1xyz" }).provider;
+    expect(p).toEqual({ kind: "blockfrost", url: demeterHost("blockfrost1xyz", "preview"), label: "Demeter" });
+  });
+
+  it("sends a Blockfrost project id to blockfrost.io for the app's network, as a header", () => {
+    const p = resolveConfig({ VITE_BLOCKFROST_PROJECT_ID: "preprodAbC" }).provider;
+    expect(p).toEqual({ kind: "blockfrost", url: "https://cardano-preprod.blockfrost.io/api/v0", label: "Blockfrost", projectId: "preprodAbC" });
+  });
+
+  it("lets VITE_BLOCKFROST_URL replace the derived URL for either kind of key", () => {
+    const url = "https://bf.example.org/api/v0/";
+    expect(resolveConfig({ VITE_BLOCKFROST_PROJECT_ID: "preprodAbC", VITE_BLOCKFROST_URL: url }).provider).toMatchObject({
+      url: "https://bf.example.org/api/v0",
+      projectId: "preprodAbC",
+    });
+    expect(resolveConfig({ VITE_BLOCKFROST_PROJECT_ID: "dmtr_k", VITE_BLOCKFROST_URL: url }).provider.url).toBe("https://bf.example.org/api/v0");
+    expect(resolveConfig({ VITE_BLOCKFROST_URL: url }).provider.kind).toBe("koios");
+  });
+
+  it("points the Mesh provider at the configured URL, keeping the id as a header", () => {
+    const at = (p: unknown) => (p as { _axiosInstance: { defaults: { baseURL?: string; headers: Record<string, unknown> } } })._axiosInstance.defaults;
+    const blockfrost = at(createProvider(resolveConfig({ VITE_BLOCKFROST_PROJECT_ID: "preprodAbC" })));
+    expect(blockfrost.baseURL).toBe("https://cardano-preprod.blockfrost.io/api/v0");
+    expect(blockfrost.headers.project_id).toBe("preprodAbC");
+    const demeter = at(createProvider(resolveConfig({ VITE_BLOCKFROST_PROJECT_ID: "dmtr_k" })));
+    expect(demeter.baseURL).toBe(demeterHost("dmtr_k"));
+    expect(demeter.headers.project_id).toBeUndefined();
+  });
+
+  it("falls back to public Koios when the keyed provider refuses, and says which one", async () => {
+    const keyed = resolveConfig({ VITE_BLOCKFROST_PROJECT_ID: "dmtr_bad" });
+    const status = (code: number) => async () => ({ status: code });
+    expect(await probeProvider(keyed, status(403))).toBe("refused");
+    expect(await probeProvider(keyed, status(401))).toBe("refused");
+    expect(await probeProvider(keyed, async () => { throw new TypeError("Failed to fetch"); })).toBe("refused");
+    expect(await probeProvider(keyed, () => new Promise(() => {}), 10)).toBe("refused");
+    expect(await probeProvider(keyed, status(200))).toBe("ok");
+    const fell = keylessFallback(keyed);
+    expect(fell.provider).toEqual({ kind: "koios", url: NETWORK_DEFAULTS.preprod.koiosUrl, label: "Koios" });
+    expect(fell.fallbackFrom).toBe("Demeter");
+    expect(en["footer.fallback"]).toContain("{provider}");
+  });
+
+  it("probes only keyed providers and never falls back on a devnet", async () => {
+    let called = false;
+    const spy = async () => ((called = true), { status: 403 });
+    expect(await probeProvider(resolveConfig({}), spy)).toBe("ok");
+    expect(called).toBe(false);
+    const sent: Record<string, string>[] = [];
+    await probeProvider(resolveConfig({ VITE_BLOCKFROST_PROJECT_ID: "preprodAbC" }), async (_u, init) => (sent.push(init?.headers ?? {}), { status: 200 }));
+    expect(sent).toEqual([{ project_id: "preprodAbC" }]);
+    const dev = resolveConfig({ VITE_CARDANO_NETWORK: "devnet" });
+    expect(keylessFallback(dev)).toBe(dev);
   });
 });

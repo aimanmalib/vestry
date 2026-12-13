@@ -122,7 +122,7 @@ just frontend   # web app against preprod on http://localhost:5173
 
 On a fresh clone, `just frontend` alone is enough. It compiles the validators into `blueprint/plutus.json`, builds the off-chain library and starts the app.
 
-With no keys the web app reads preprod through public Koios. To use Demeter or Blockfrost, copy `frontend/.env.example` to `frontend/.env.local` and set a key. The command-line tools in `off-chain/` read their wallet and provider key from `off-chain/.env` (see `off-chain/.env.example`).
+With no keys the web app reads preprod through public Koios. To use Demeter or Blockfrost, copy `frontend/.env.example` to `frontend/.env.local` and set a key: `VITE_BLOCKFROST_PROJECT_ID` takes a Blockfrost project id or a Demeter key (`dmtr_…`). If the provider refuses the key, the app reads Koios and says so in the footer. The command-line tools in `off-chain/` read their wallet and provider key from `off-chain/.env` (see `off-chain/.env.example`).
 
 The Settings instance is driven from `off-chain/`. Every change is proposed first and applied after the instance's apply delay, so `pause`, `unpause` and `set-fee` wait for it:
 
@@ -142,7 +142,7 @@ just -f off-chain/Justfile set-fee 100     # market fee in basis points, capped 
 | Aiken, `on-chain/` | 97 (94 unit, 3 property) |
 | Off-chain unit, `off-chain/` | 107 |
 | Off-chain on a Yaci devnet | 16 |
-| Web app, `frontend/` | 84 |
+| Web app, `frontend/` | 91 |
 
 CI runs all four suites on every push with a real Yaci devnet and `CARDANO_INIT_REQUIRE_DEVNET=1`, so a skipped devnet fails the run.
 

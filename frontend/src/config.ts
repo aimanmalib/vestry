@@ -7,7 +7,13 @@ export type Network = "preprod" | "preview" | "devnet";
 import type { ExampleListingConfig } from "./example";
 
 export type ProviderConfig =
-  | { kind: "blockfrost"; url: string; label: string }
+  | {
+      kind: "blockfrost";
+      url: string;
+      label: string;
+      /** Blockfrost project id, sent as the `project_id` header. Demeter keys ride in the URL instead. */
+      projectId?: string;
+    }
   | { kind: "yaci"; url: string; label: string }
   | { kind: "koios"; url: string; label: string };
 
@@ -16,6 +22,10 @@ export type AppConfig = {
   /** 0 on every test network. */
   networkId: 0;
   provider: ProviderConfig;
+  /** Set when a keyed provider refused the first read and the app reads public Koios instead. */
+  fallbackFrom?: string;
+  /** Wait this long for a keyed provider's first read before falling back (ms). */
+  providerProbeMs: number;
   /** Base URL of the block explorer; `txUrl` / `addressUrl` build links. */
   explorerUrl: string;
   /** Positions this close to their recovery time are flagged (ms). */
@@ -100,6 +110,7 @@ export const APP_DEFAULTS = {
   demoMintAmount: 1_000_000n,
   inclusionTimeoutMs: 180_000,
   walletSyncWaitMs: 90_000,
+  providerProbeMs: 8_000,
   exampleListing: {
     holdsLovelace: 1_000_000_000n,
     priceLovelace: 820_000_000n,
@@ -115,6 +126,15 @@ const NETWORKS: Network[] = ["preprod", "preview", "devnet"];
 const clean = (v: string | undefined) => (v ?? "").trim();
 const noSlash = (url: string) => url.replace(/\/+$/, "");
 
+/**
+ * Demeter's Blockfrost-compatible keys start `dmtr_` (or `blockfrost1` for
+ * older ones). The cardano-init scaffold passes either kind of key in
+ * `VITE_BLOCKFROST_PROJECT_ID`, so the prefix decides where it goes.
+ */
+export const isDemeterKey = (key: string) => key.startsWith("dmtr_") || key.startsWith("blockfrost1");
+
+const demeterUrl = (key: string, network: Network) => `https://${key}.cardano-${network}.blockfrost-m1.demeter.run/api/v0`;
+
 export function resolveConfig(env: EnvInput): AppConfig {
   const asked = clean(env.VITE_CARDANO_NETWORK);
   const network: Network = (NETWORKS as string[]).includes(asked) ? (asked as Network) : "preprod";
@@ -122,21 +142,20 @@ export function resolveConfig(env: EnvInput): AppConfig {
 
   const demeter = clean(env.VITE_DEMETER_API_KEY);
   const blockfrost = clean(env.VITE_BLOCKFROST_PROJECT_ID);
+  const blockfrostUrl = noSlash(clean(env.VITE_BLOCKFROST_URL));
   const yaci = clean(env.VITE_YACI_URL);
   const koios = clean(env.VITE_KOIOS_URL);
 
   let provider: ProviderConfig;
-  if (demeter) {
-    provider = {
-      kind: "blockfrost",
-      url: `https://${demeter}.cardano-${network}.blockfrost-m1.demeter.run/api/v0`,
-      label: "Demeter",
-    };
+  const demeterKey = demeter || (isDemeterKey(blockfrost) ? blockfrost : "");
+  if (demeterKey) {
+    provider = { kind: "blockfrost", url: blockfrostUrl || demeterUrl(demeterKey, network), label: "Demeter" };
   } else if (blockfrost) {
     provider = {
       kind: "blockfrost",
-      url: `https://cardano-${network}.blockfrost.io/api/v0`,
+      url: blockfrostUrl || `https://cardano-${network}.blockfrost.io/api/v0`,
       label: "Blockfrost",
+      projectId: blockfrost,
     };
   } else if (yaci || network === "devnet") {
     provider = { kind: "yaci", url: yaci || DEVNET_STORE_URL, label: "Yaci DevKit" };
@@ -153,9 +172,14 @@ export function resolveConfig(env: EnvInput): AppConfig {
   };
 }
 
-/** The Blockfrost project id, kept apart from the URL (sent as a header). */
-export function blockfrostProjectId(env: EnvInput): string {
-  return clean(env.VITE_BLOCKFROST_PROJECT_ID);
+/** The same config reading public Koios, after a keyed provider refused (none on devnet). */
+export function keylessFallback(c: AppConfig): AppConfig {
+  if (c.provider.kind !== "blockfrost" || c.network === "devnet") return c;
+  return {
+    ...c,
+    provider: { kind: "koios", url: NETWORK_DEFAULTS[c.network].koiosUrl, label: "Koios" },
+    fallbackFrom: c.provider.label,
+  };
 }
 
 // Explorer links; null when the network has no explorer (devnet).
@@ -165,4 +189,12 @@ export const addressUrl = (c: AppConfig, address: string) => link(c, `address/${
 export const tokenUrl = (c: AppConfig, unit: string) => link(c, `token/${unit}`);
 export const policyUrl = (c: AppConfig, policyId: string) => link(c, `tokenPolicy/${policyId}`);
 
-export const config: AppConfig = resolveConfig(import.meta.env as EnvInput);
+/**
+ * The app's config. `let` so `applyKeylessFallback` (run once in main.tsx,
+ * before the first render) can swap the provider for every importer.
+ */
+export let config: AppConfig = resolveConfig(import.meta.env as EnvInput);
+
+export function applyKeylessFallback(): void {
+  config = keylessFallback(config);
+}
