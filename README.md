@@ -140,7 +140,7 @@ just -f off-chain/Justfile set-fee 100     # market fee in basis points, capped 
 | Suite | Tests |
 | --- | --- |
 | Aiken, `on-chain/` | 97 (94 unit, 3 property) |
-| Off-chain unit, `off-chain/` | 107 |
+| Off-chain unit, `off-chain/` | 111 |
 | Off-chain on a Yaci devnet | 16 |
 | Web app, `frontend/` | 91 |
 
