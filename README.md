@@ -148,6 +148,22 @@ CI runs all four suites on every push with a real Yaci devnet and `CARDANO_INIT_
 
 Browser tests (Playwright on Chromium, WebKit iPhone 13 and a 320 px viewport) run against a local devnet: `just -f frontend/Justfile e2e`.
 
+### With a real wallet
+
+The live site was also driven with Lace 2.5.2, a real wallet extension, on preprod. `just -f frontend/Justfile lace-preprod` loads Lace into Chromium under Xvfb, restores a test wallet from `LACE_MNEMONIC`, connects it to the site and approves every signature in Lace's own window. A declined signature was also tested: the app said nothing was sent. These transactions were signed by Lace on 13 December 2026:
+
+| Step | Transaction |
+| --- | --- |
+| Mint demo tVEST | [58a6ba208a…](https://preprod.cardanoscan.io/transaction/58a6ba208ad730c39ee38016a93b3861a2994fdb7a290ebd3df8f51b45c596f6) |
+| Create a grant | [14be349d11…](https://preprod.cardanoscan.io/transaction/14be349d11937bd5973979c69c82a4d0c52a351bce1e1d269a4a58cc72233677) |
+| Claim the new position | [5dbedbb317…](https://preprod.cardanoscan.io/transaction/5dbedbb3172a87e48d99e0617b04dc9f1e0c13ee34244ea3b4ddd8d36035fe5c) |
+| List for 30 tADA | [eba88c2deb…](https://preprod.cardanoscan.io/transaction/eba88c2deb5fbcda16a2bcd0419b77c6aa47490c1606606628326bdbc6ead398) |
+| Cancel the listing | [2a8eaeefb1…](https://preprod.cardanoscan.io/transaction/2a8eaeefb10c2282e157ba54c93f5a463752e0a116721b2fda38c76b6322c4d9) |
+| Buy the cheapest listing | [9d474310d1…](https://preprod.cardanoscan.io/transaction/9d474310d1a330cae7c7918254d7f1f4b17446a7d9e8a4466c4a7c9d15f7690c) |
+| List the bought position again | [f02dfe2144…](https://preprod.cardanoscan.io/transaction/f02dfe2144e358c4a936ff31a58c70c8b3bfc4c0aea6bafb0db692a136bb243e) |
+
+The run found two bugs, both fixed with tests. Lace's UTxO list trails the chain by a block or two. Claim right after Create left out the NFT. Buy right after Cancel spent a UTxO that was already gone, and the error said to set collateral. See `docs/decisions.md` D28. No other wallet was tested. The browser tests above use a CIP-30 test wallet that Playwright adds to the page; it is not in the built site.
+
 ## Security
 
 The specification states the invariants and maps each one to named tests.
@@ -191,7 +207,7 @@ vestry/
 
 ## Bahasa Melayu
 
-Vestry menjadikan geran Linear Vesting ContractsLibrary sebagai NFT kedudukan. Sesiapa yang memegang NFT itu boleh menuntut token yang sudah terbuka, atau menjual kedudukan itu pada harga tetap di pasaran atas rantaian. Jadual buka kunci tidak berubah. Aplikasi web berjalan di Cardano preprod sahaja: https://vestry.sasateguh.com
+Vestry menjadikan geran Linear Vesting ContractsLibrary sebagai NFT kedudukan. Sesiapa yang memegang NFT itu boleh menuntut token yang sudah terbuka, atau menjual kedudukan itu pada harga tetap di pasaran atas rantaian. Jadual buka kunci tidak berubah. Aplikasi web berjalan di Cardano preprod sahaja: https://vestry.sasateguh.com. Aliran penuh juga diuji dengan dompet Lace sebenar di preprod.
 
 ## License
 
