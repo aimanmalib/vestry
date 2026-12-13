@@ -679,3 +679,15 @@ The repository is licensed under the Apache License 2.0. `LICENSE` is the unmodi
   Known limits) and "Who built this". Copy is in `en.json`; links come from
   `config.ts`.
 - No embedded video: none was ready before the code freeze.
+
+## D34 — No wallet-free preview before the code freeze; README walk-through (2026-12-13)
+
+- A "Preview" button that builds a real Buy against a live listing without a
+  wallet, and "Try it" buttons that build the refused attacks in the browser,
+  were planned. They need about three hours. Less than half an hour was left
+  before the code freeze at 12:00 UTC, so neither was built.
+- The README gets a five-step walk-through that uses what the app does
+  today: read the market without a wallet, buy and claim with a CIP-30
+  wallet, and the proof run for every transaction and refused attack.
+- The README also gets a criteria-to-evidence table and a list of what is
+  new and what is reused, with licenses.
