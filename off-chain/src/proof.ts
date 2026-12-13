@@ -125,7 +125,7 @@ export function proofMarkdown(record: ProofRecord, explorer: string, names: Reco
     "",
     `## Transactions (${txs.length})`,
     "",
-    "Fee in ADA. Memory and CPU steps are the execution units of every script in the transaction together.",
+    "Fee in ADA. Size is the transaction size on chain, as Koios `tx_info` reports it. Memory and CPU steps are the execution units of every script in the transaction together.",
     "",
     "| # | Step | What it does | Transaction | Fee (ADA) | Size (bytes) | Memory | CPU steps |",
     "|---|------|--------------|-------------|-----------|--------------|--------|-----------|",

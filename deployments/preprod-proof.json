@@ -18,7 +18,7 @@
       "what": "Seller sends the buyer 160 ADA (10 ADA collateral + spending)",
       "hash": "22efb350c5cb3a64096f0fd401195ac46843460efd65a8d811162959ebac5492",
       "fee": "173113",
-      "sizeBytes": 403,
+      "sizeBytes": 402,
       "mem": "0",
       "steps": "0"
     },
@@ -28,7 +28,7 @@
       "what": "Mint position NFT 474747a1… and lock 60 ADA vesting over 7 days (3 days already passed)",
       "hash": "7efea0bfefafccc0b6df8951a31c2eb9b19100c31baddbbdc270e6d37261c690",
       "fee": "225712",
-      "sizeBytes": 1508,
+      "sizeBytes": 1507,
       "mem": "42563",
       "steps": "21113285"
     },
@@ -38,7 +38,7 @@
       "what": "Seller claims what has vested, through the NFT",
       "hash": "4e3ba3ddb9a2f8ba7a51a9d6b43e648c01db16fbedd48c4bba00fb9137efc8bc",
       "fee": "347948",
-      "sizeBytes": 3791,
+      "sizeBytes": 3790,
       "mem": "299412",
       "steps": "117707854"
     },
@@ -48,7 +48,7 @@
       "what": "Seller lists the position at 45 ADA (claims again in the same transaction)",
       "hash": "519a0841b8b6106cb5ee3e063beb5988eae36b46557c7f885342d08afc85424d",
       "fee": "361537",
-      "sizeBytes": 4083,
+      "sizeBytes": 4082,
       "mem": "307263",
       "steps": "121698003"
     },
@@ -82,7 +82,7 @@
       "what": "Buyer pays the 45 ADA price, 1 % of it to the treasury, and receives the NFT",
       "hash": "25cbf9022b5ae164f21013f690bf46f2f7d2fea0c144f677a55c4fbc9c7f231b",
       "fee": "369777",
-      "sizeBytes": 4094,
+      "sizeBytes": 4093,
       "mem": "401846",
       "steps": "153571943"
     },
@@ -100,7 +100,7 @@
       "what": "Buyer claims what vested since the sale",
       "hash": "bf4975a5948f65a1524d7bc1192ffcc0c28aed3a26f96bccfd00d8b13b6694cc",
       "fee": "345543",
-      "sizeBytes": 3727,
+      "sizeBytes": 3726,
       "mem": "303306",
       "steps": "120285331"
     },
@@ -110,7 +110,7 @@
       "what": "Buyer lists the position again at 50 ADA",
       "hash": "9f35fbb5272dfe14307202e247f507a8ef96599de55d1d73ee9ec247578a242d",
       "fee": "356697",
-      "sizeBytes": 3973,
+      "sizeBytes": 3972,
       "mem": "307263",
       "steps": "121698003"
     },
@@ -128,7 +128,7 @@
       "what": "Admin proposes pause_protocol = true",
       "hash": "8bb4765b930b2ab30c02dac2e5b8a8ef74fa5e6fb2fc697b02244a8352ed183f",
       "fee": "320670",
-      "sizeBytes": 3481,
+      "sizeBytes": 3480,
       "mem": "139431",
       "steps": "56585124"
     },
@@ -138,7 +138,7 @@
       "what": "Admin applies pause_protocol = true after the 10-minute delay",
       "hash": "03e0de957c72f0754bc7cca9c54c54204ff66f302f47483723190db497f4f8fb",
       "fee": "313882",
-      "sizeBytes": 3371,
+      "sizeBytes": 3364,
       "mem": "118606",
       "steps": "46232263"
     },
@@ -156,7 +156,7 @@
       "what": "Buyer cancels the listing while paused (cancel is never blocked)",
       "hash": "d79d82e1e021707fb4e1ee555a390f9f4ea0553486cdfcbd24e016a4fc7c651b",
       "fee": "324624",
-      "sizeBytes": 3782,
+      "sizeBytes": 3781,
       "mem": "35839",
       "steps": "10639135"
     },
@@ -166,7 +166,7 @@
       "what": "Buyer claims while paused (claims are never blocked)",
       "hash": "a2e45d5a00a7a0af358d97c87bef9b95abd0f2c3902838709ba3e5a20b9bc447",
       "fee": "347851",
-      "sizeBytes": 3727,
+      "sizeBytes": 3726,
       "mem": "330681",
       "steps": "130395650"
     },
@@ -176,7 +176,7 @@
       "what": "Admin proposes pause_protocol = false",
       "hash": "f3baad3e99fb2a61503b146da32c46d32c5ff9e5bd197ff127b0ae1c6db477d9",
       "fee": "320260",
-      "sizeBytes": 3481,
+      "sizeBytes": 3480,
       "mem": "135537",
       "steps": "54007647"
     },
@@ -186,7 +186,7 @@
       "what": "Admin applies pause_protocol = false after the 10-minute delay",
       "hash": "79dc1046aab7d6c8057c886e5360b5977ecd26bd0a84763433f46edbb498af32",
       "fee": "313882",
-      "sizeBytes": 3371,
+      "sizeBytes": 3370,
       "mem": "118606",
       "steps": "46232263"
     },
@@ -212,7 +212,7 @@
       "what": "Campaign grant 1 of 3: 20 ADA over 30 days, NFT to the buyer",
       "hash": "a9d92367c10a13387c344c24aee1247baf4d34b814f9a6069043bde323d50489",
       "fee": "216082",
-      "sizeBytes": 1298,
+      "sizeBytes": 1297,
       "mem": "38969",
       "steps": "18583808"
     },
@@ -222,7 +222,7 @@
       "what": "Campaign grant 2 of 3: 20 ADA over 30 days, NFT to the treasury",
       "hash": "edc5760421e554f0f69a10b4e439a6383a28cde726f4e06436a27272ee91823a",
       "fee": "220922",
-      "sizeBytes": 1408,
+      "sizeBytes": 1407,
       "mem": "38969",
       "steps": "18583808"
     },
@@ -232,7 +232,7 @@
       "what": "Campaign grant 3 of 3: 20 ADA over 30 days, NFT to the seller",
       "hash": "69c94932d89a732199ed005cecf84cca076595c5fa98ec785ac40f1b652f590b",
       "fee": "216082",
-      "sizeBytes": 1298,
+      "sizeBytes": 1297,
       "mem": "38969",
       "steps": "18583808"
     }

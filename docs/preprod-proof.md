@@ -14,26 +14,26 @@ The run drives the full Vestry flow on preprod with the deployed scripts (see `d
 
 ## Transactions (16)
 
-Fee in ADA. Memory and CPU steps are the execution units of every script in the transaction together.
+Fee in ADA. Size is the transaction size on chain, as Koios `tx_info` reports it. Memory and CPU steps are the execution units of every script in the transaction together.
 
 | # | Step | What it does | Transaction | Fee (ADA) | Size (bytes) | Memory | CPU steps |
 |---|------|--------------|-------------|-----------|--------------|--------|-----------|
-| 1 | fund-buyer | Seller sends the buyer 160 ADA (10 ADA collateral + spending) | [22efb350c5…](https://preprod.cardanoscan.io/transaction/22efb350c5cb3a64096f0fd401195ac46843460efd65a8d811162959ebac5492) | 0.173113 | 403 | 0 | 0 |
-| 2 | grant | Mint position NFT 474747a1… and lock 60 ADA vesting over 7 days (3 days already passed) | [7efea0bfef…](https://preprod.cardanoscan.io/transaction/7efea0bfefafccc0b6df8951a31c2eb9b19100c31baddbbdc270e6d37261c690) | 0.225712 | 1 508 | 42 563 | 21 113 285 |
-| 3 | claim | Seller claims what has vested, through the NFT | [4e3ba3ddb9…](https://preprod.cardanoscan.io/transaction/4e3ba3ddb9a2f8ba7a51a9d6b43e648c01db16fbedd48c4bba00fb9137efc8bc) | 0.347948 | 3 791 | 299 412 | 117 707 854 |
-| 4 | list | Seller lists the position at 45 ADA (claims again in the same transaction) | [519a0841b8…](https://preprod.cardanoscan.io/transaction/519a0841b8b6106cb5ee3e063beb5988eae36b46557c7f885342d08afc85424d) | 0.361537 | 4 083 | 307 263 | 121 698 003 |
-| 5 | buy | Buyer pays the 45 ADA price, 1 % of it to the treasury, and receives the NFT | [25cbf9022b…](https://preprod.cardanoscan.io/transaction/25cbf9022b5ae164f21013f690bf46f2f7d2fea0c144f677a55c4fbc9c7f231b) | 0.369777 | 4 094 | 401 846 | 153 571 943 |
-| 6 | claim-buyer | Buyer claims what vested since the sale | [bf4975a594…](https://preprod.cardanoscan.io/transaction/bf4975a5948f65a1524d7bc1192ffcc0c28aed3a26f96bccfd00d8b13b6694cc) | 0.345543 | 3 727 | 303 306 | 120 285 331 |
-| 7 | relist | Buyer lists the position again at 50 ADA | [9f35fbb527…](https://preprod.cardanoscan.io/transaction/9f35fbb5272dfe14307202e247f507a8ef96599de55d1d73ee9ec247578a242d) | 0.356697 | 3 973 | 307 263 | 121 698 003 |
-| 8 | pause-propose | Admin proposes pause_protocol = true | [8bb4765b93…](https://preprod.cardanoscan.io/transaction/8bb4765b930b2ab30c02dac2e5b8a8ef74fa5e6fb2fc697b02244a8352ed183f) | 0.320670 | 3 481 | 139 431 | 56 585 124 |
-| 9 | pause-apply | Admin applies pause_protocol = true after the 10-minute delay | [03e0de957c…](https://preprod.cardanoscan.io/transaction/03e0de957c72f0754bc7cca9c54c54204ff66f302f47483723190db497f4f8fb) | 0.313882 | 3 371 | 118 606 | 46 232 263 |
-| 10 | cancel-paused | Buyer cancels the listing while paused (cancel is never blocked) | [d79d82e1e0…](https://preprod.cardanoscan.io/transaction/d79d82e1e021707fb4e1ee555a390f9f4ea0553486cdfcbd24e016a4fc7c651b) | 0.324624 | 3 782 | 35 839 | 10 639 135 |
-| 11 | claim-paused | Buyer claims while paused (claims are never blocked) | [a2e45d5a00…](https://preprod.cardanoscan.io/transaction/a2e45d5a00a7a0af358d97c87bef9b95abd0f2c3902838709ba3e5a20b9bc447) | 0.347851 | 3 727 | 330 681 | 130 395 650 |
-| 12 | unpause-propose | Admin proposes pause_protocol = false | [f3baad3e99…](https://preprod.cardanoscan.io/transaction/f3baad3e99fb2a61503b146da32c46d32c5ff9e5bd197ff127b0ae1c6db477d9) | 0.320260 | 3 481 | 135 537 | 54 007 647 |
-| 13 | unpause-apply | Admin applies pause_protocol = false after the 10-minute delay | [79dc1046aa…](https://preprod.cardanoscan.io/transaction/79dc1046aab7d6c8057c886e5360b5977ecd26bd0a84763433f46edbb498af32) | 0.313882 | 3 371 | 118 606 | 46 232 263 |
-| 14 | campaign-1 | Campaign grant 1 of 3: 20 ADA over 30 days, NFT to the buyer | [a9d92367c1…](https://preprod.cardanoscan.io/transaction/a9d92367c10a13387c344c24aee1247baf4d34b814f9a6069043bde323d50489) | 0.216082 | 1 298 | 38 969 | 18 583 808 |
-| 15 | campaign-2 | Campaign grant 2 of 3: 20 ADA over 30 days, NFT to the treasury | [edc5760421…](https://preprod.cardanoscan.io/transaction/edc5760421e554f0f69a10b4e439a6383a28cde726f4e06436a27272ee91823a) | 0.220922 | 1 408 | 38 969 | 18 583 808 |
-| 16 | campaign-3 | Campaign grant 3 of 3: 20 ADA over 30 days, NFT to the seller | [69c94932d8…](https://preprod.cardanoscan.io/transaction/69c94932d89a732199ed005cecf84cca076595c5fa98ec785ac40f1b652f590b) | 0.216082 | 1 298 | 38 969 | 18 583 808 |
+| 1 | fund-buyer | Seller sends the buyer 160 ADA (10 ADA collateral + spending) | [22efb350c5…](https://preprod.cardanoscan.io/transaction/22efb350c5cb3a64096f0fd401195ac46843460efd65a8d811162959ebac5492) | 0.173113 | 402 | 0 | 0 |
+| 2 | grant | Mint position NFT 474747a1… and lock 60 ADA vesting over 7 days (3 days already passed) | [7efea0bfef…](https://preprod.cardanoscan.io/transaction/7efea0bfefafccc0b6df8951a31c2eb9b19100c31baddbbdc270e6d37261c690) | 0.225712 | 1 507 | 42 563 | 21 113 285 |
+| 3 | claim | Seller claims what has vested, through the NFT | [4e3ba3ddb9…](https://preprod.cardanoscan.io/transaction/4e3ba3ddb9a2f8ba7a51a9d6b43e648c01db16fbedd48c4bba00fb9137efc8bc) | 0.347948 | 3 790 | 299 412 | 117 707 854 |
+| 4 | list | Seller lists the position at 45 ADA (claims again in the same transaction) | [519a0841b8…](https://preprod.cardanoscan.io/transaction/519a0841b8b6106cb5ee3e063beb5988eae36b46557c7f885342d08afc85424d) | 0.361537 | 4 082 | 307 263 | 121 698 003 |
+| 5 | buy | Buyer pays the 45 ADA price, 1 % of it to the treasury, and receives the NFT | [25cbf9022b…](https://preprod.cardanoscan.io/transaction/25cbf9022b5ae164f21013f690bf46f2f7d2fea0c144f677a55c4fbc9c7f231b) | 0.369777 | 4 093 | 401 846 | 153 571 943 |
+| 6 | claim-buyer | Buyer claims what vested since the sale | [bf4975a594…](https://preprod.cardanoscan.io/transaction/bf4975a5948f65a1524d7bc1192ffcc0c28aed3a26f96bccfd00d8b13b6694cc) | 0.345543 | 3 726 | 303 306 | 120 285 331 |
+| 7 | relist | Buyer lists the position again at 50 ADA | [9f35fbb527…](https://preprod.cardanoscan.io/transaction/9f35fbb5272dfe14307202e247f507a8ef96599de55d1d73ee9ec247578a242d) | 0.356697 | 3 972 | 307 263 | 121 698 003 |
+| 8 | pause-propose | Admin proposes pause_protocol = true | [8bb4765b93…](https://preprod.cardanoscan.io/transaction/8bb4765b930b2ab30c02dac2e5b8a8ef74fa5e6fb2fc697b02244a8352ed183f) | 0.320670 | 3 480 | 139 431 | 56 585 124 |
+| 9 | pause-apply | Admin applies pause_protocol = true after the 10-minute delay | [03e0de957c…](https://preprod.cardanoscan.io/transaction/03e0de957c72f0754bc7cca9c54c54204ff66f302f47483723190db497f4f8fb) | 0.313882 | 3 364 | 118 606 | 46 232 263 |
+| 10 | cancel-paused | Buyer cancels the listing while paused (cancel is never blocked) | [d79d82e1e0…](https://preprod.cardanoscan.io/transaction/d79d82e1e021707fb4e1ee555a390f9f4ea0553486cdfcbd24e016a4fc7c651b) | 0.324624 | 3 781 | 35 839 | 10 639 135 |
+| 11 | claim-paused | Buyer claims while paused (claims are never blocked) | [a2e45d5a00…](https://preprod.cardanoscan.io/transaction/a2e45d5a00a7a0af358d97c87bef9b95abd0f2c3902838709ba3e5a20b9bc447) | 0.347851 | 3 726 | 330 681 | 130 395 650 |
+| 12 | unpause-propose | Admin proposes pause_protocol = false | [f3baad3e99…](https://preprod.cardanoscan.io/transaction/f3baad3e99fb2a61503b146da32c46d32c5ff9e5bd197ff127b0ae1c6db477d9) | 0.320260 | 3 480 | 135 537 | 54 007 647 |
+| 13 | unpause-apply | Admin applies pause_protocol = false after the 10-minute delay | [79dc1046aa…](https://preprod.cardanoscan.io/transaction/79dc1046aab7d6c8057c886e5360b5977ecd26bd0a84763433f46edbb498af32) | 0.313882 | 3 370 | 118 606 | 46 232 263 |
+| 14 | campaign-1 | Campaign grant 1 of 3: 20 ADA over 30 days, NFT to the buyer | [a9d92367c1…](https://preprod.cardanoscan.io/transaction/a9d92367c10a13387c344c24aee1247baf4d34b814f9a6069043bde323d50489) | 0.216082 | 1 297 | 38 969 | 18 583 808 |
+| 15 | campaign-2 | Campaign grant 2 of 3: 20 ADA over 30 days, NFT to the treasury | [edc5760421…](https://preprod.cardanoscan.io/transaction/edc5760421e554f0f69a10b4e439a6383a28cde726f4e06436a27272ee91823a) | 0.220922 | 1 407 | 38 969 | 18 583 808 |
+| 16 | campaign-3 | Campaign grant 3 of 3: 20 ADA over 30 days, NFT to the seller | [69c94932d8…](https://preprod.cardanoscan.io/transaction/69c94932d89a732199ed005cecf84cca076595c5fa98ec785ac40f1b652f590b) | 0.216082 | 1 297 | 38 969 | 18 583 808 |
 
 Total fees: 4.774582 ADA over 16 transactions.
 
