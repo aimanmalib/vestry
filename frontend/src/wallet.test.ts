@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { failKind } from "./components/TxDialog";
-import { cborUint, checkCollateral } from "./wallet";
+import { cborUint, checkCollateral, connectFailure } from "./wallet";
 
 describe("collateral check", () => {
   it("encodes the CIP-30 amount as a CBOR unsigned integer", () => {
@@ -48,5 +48,25 @@ describe("transaction failures", () => {
     expect(failKind("Insufficient funds: need 12 ADA")).toBe("funds");
     expect(failKind("Settings: protocol is paused")).toBe("paused");
     expect(failKind("script failed: i9")).toBe("other");
+  });
+});
+
+describe("connect failures", () => {
+  // What Mesh throws when Lace 2.5 refuses enable() before its dApp connector is ready.
+  const lace =
+    '[BrowserWallet] An error occurred during enable: {"code":-2,"info":"Cardano wallet API is not available. The DApp connector functionality may be disabled.","name":"APIError"}.';
+
+  it("reads the CIP-30 code out of Mesh's wrapped message", () => {
+    expect(connectFailure(new Error(lace))).toEqual({
+      kind: "notReady",
+      message: "Cardano wallet API is not available. The DApp connector functionality may be disabled.",
+    });
+  });
+
+  it("sorts a refusal, an account change and anything else", () => {
+    expect(connectFailure({ code: -3, info: "user declined" }).kind).toBe("refused");
+    expect(connectFailure(new Error('enable: {"code":-3,"info":"Access to wallet API denied"}')).kind).toBe("refused");
+    expect(connectFailure({ code: -4, info: "account changed" }).kind).toBe("accountChanged");
+    expect(connectFailure(new Error("network down"))).toEqual({ kind: "other", message: "network down" });
   });
 });

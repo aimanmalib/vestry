@@ -92,3 +92,35 @@ export async function checkCollateral(api: unknown, amountLovelace = 5_000_000n)
     return { state: "unknown", message: e instanceof Error ? e.message : String(e) };
   }
 }
+
+export type ConnectFailure = { kind: "refused" | "notReady" | "accountChanged" | "other"; message: string };
+
+/**
+ * Why `enable` failed. Mesh wraps the wallet's CIP-30 APIError
+ * (`{code, info}`) in a sentence with the JSON inside; read the code back out.
+ * Lace answers -2 (InternalError) while its dApp connector is still starting.
+ */
+export function connectFailure(e: unknown): ConnectFailure {
+  let code: number | undefined;
+  let info: string | undefined;
+  if (typeof e === "object" && e !== null && "code" in e) {
+    code = Number((e as { code: unknown }).code);
+    if ("info" in e) info = String((e as { info: unknown }).info);
+  }
+  const text = e instanceof Error ? e.message : typeof e === "string" ? e : (info ?? String(e));
+  const json = text.match(/\{[^{}]*"code"\s*:\s*-?\d+[^{}]*\}/);
+  if (code === undefined && json) {
+    try {
+      const parsed = JSON.parse(json[0]) as { code?: unknown; info?: unknown };
+      code = Number(parsed.code);
+      if (typeof parsed.info === "string") info = parsed.info;
+    } catch {
+      // not JSON after all: keep the text as it is
+    }
+  }
+  const message = info ?? text;
+  if (code === -3) return { kind: "refused", message };
+  if (code === -2) return { kind: "notReady", message };
+  if (code === -4) return { kind: "accountChanged", message };
+  return { kind: "other", message };
+}

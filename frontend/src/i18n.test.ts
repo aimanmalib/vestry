@@ -48,8 +48,9 @@ describe("UI text", () => {
       "campaign.error.": ["format", "network"],
       "campaign.status.": ["pending", "closed"],
       "tx.fail.": ["build", "sign", "submit"],
-      "tx.kind.": ["declined", "collateral", "funds", "paused", "other"],
+      "tx.kind.": ["declined", "behind", "collateral", "funds", "paused", "other"],
       "tx.step.": ["review", "sign", "chain"],
+      "wallet.": ["refused", "notReady", "accountChanged"],
       "security.assume.": ["trust", "delegation", "tag", "recovery", "floor", "demo"],
     };
     for (const i of [1, 2, 3, 4, 5, 6, 7, 8, 9]) families[`security.i${i}.`] = ["rule", "how"];

@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { config } from "../config";
 import { short } from "../format";
 import { t } from "../i18n";
-import { connectWallet, installedWallets, WrongNetworkError, type WalletInfo, type WalletSession } from "../wallet";
+import { connectFailure, connectWallet, installedWallets, WrongNetworkError, type WalletInfo, type WalletSession } from "../wallet";
 
 export function WalletButton({ session, onSession }: { session: WalletSession | null; onSession: (s: WalletSession | null) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -27,11 +27,11 @@ export function WalletButton({ session, onSession }: { session: WalletSession | 
       onSession(await connectWallet(w, config.networkId));
       dialog.current?.close();
     } catch (e) {
-      setError(
-        e instanceof WrongNetworkError
-          ? t("wallet.wrongNetwork", { network: config.network })
-          : t("wallet.failed", { message: e instanceof Error ? e.message : String(e) }),
-      );
+      if (e instanceof WrongNetworkError) setError(t("wallet.wrongNetwork", { network: config.network }));
+      else {
+        const why = connectFailure(e);
+        setError(why.kind === "other" ? t("wallet.failed", { message: why.message }) : t(`wallet.${why.kind}`));
+      }
     } finally {
       setBusy(null);
     }

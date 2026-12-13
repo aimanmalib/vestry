@@ -34,6 +34,12 @@ export type AppConfig = {
   demoMintAmount: bigint;
   /** Give up waiting for a submitted transaction after this long (ms). */
   inclusionTimeoutMs: number;
+  /**
+   * A wallet's own view of its UTxOs can trail the chain by a block or two
+   * (Lace does). Claim, List and Close wait this long for the wallet to show
+   * the position NFT before building without it (ms).
+   */
+  walletSyncWaitMs: number;
   /** The illustrative row shown while nothing is listed. */
   exampleListing: ExampleListingConfig;
 };
@@ -93,6 +99,7 @@ export const APP_DEFAULTS = {
   },
   demoMintAmount: 1_000_000n,
   inclusionTimeoutMs: 180_000,
+  walletSyncWaitMs: 90_000,
   exampleListing: {
     holdsLovelace: 1_000_000_000n,
     priceLovelace: 820_000_000n,

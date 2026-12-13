@@ -27,6 +27,28 @@ export type Actions = {
   close(name: string): Promise<BuiltTx>;
 };
 
+/** Thrown when the wallet never reports the position NFT; TxDialog sorts it by this prefix. */
+export const WALLET_BEHIND = "WALLET_BEHIND";
+
+/**
+ * Wait until `holds()` is true, asking every `stepMs`, for at most `waitMs`.
+ * Right after a transaction lands the page already knows the new position,
+ * but the wallet may not list the UTxO that holds it yet: a build then leaves
+ * the NFT out and the position_holder script refuses the claim.
+ */
+export async function untilWalletHolds(
+  holds: () => Promise<boolean>,
+  waitMs: number,
+  stepMs = 3_000,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): Promise<void> {
+  for (let waited = 0; ; waited += stepMs) {
+    if (await holds()) return;
+    if (waited >= waitMs) throw new Error(`${WALLET_BEHIND}: the wallet does not list the position NFT yet`);
+    await sleep(stepMs);
+  }
+}
+
 /** The network Mesh builds for: a public name, or a devnet's own slot clock. */
 export async function buildNetwork(config: AppConfig, provider: MeshProvider): Promise<NetworkInput> {
   if (config.network === "devnet") return devnetNetwork(provider as never);
@@ -65,10 +87,22 @@ export function createActions(
       return (await buildDemoMint({ provider, network, wallet: wallet.api, amount })).built;
     },
     createGrant: async (terms) => (await (await ready()).positions.createGrant(terms)).built,
-    claim: async (name) => (await ready()).positions.claim(name),
-    list: async (name, priceLovelace) => (await (await ready()).market.list(name, { priceLovelace })).built,
+    claim: async (name) => {
+      const { positions } = await ready();
+      await untilWalletHolds(() => positions.holds(name), config.walletSyncWaitMs);
+      return positions.claim(name);
+    },
+    list: async (name, priceLovelace) => {
+      const { positions, market } = await ready();
+      await untilWalletHolds(() => positions.holds(name), config.walletSyncWaitMs);
+      return (await market.list(name, { priceLovelace })).built;
+    },
     buy: async (l) => (await ready()).market.buy(l),
     cancel: async (l) => (await ready()).market.cancel(l),
-    close: async (name) => (await ready()).positions.close(name),
+    close: async (name) => {
+      const { positions } = await ready();
+      await untilWalletHolds(() => positions.holds(name), config.walletSyncWaitMs);
+      return positions.close(name);
+    },
   };
 }

@@ -31,12 +31,13 @@ type Phase =
   | { at: "unconfirmed"; preview: TxPreview }
   | { at: "failed"; stage: "build" | "sign" | "submit"; kind: FailKind; message: string };
 
-export type FailKind = "declined" | "collateral" | "funds" | "paused" | "other";
+export type FailKind = "declined" | "behind" | "collateral" | "funds" | "paused" | "other";
 
 /** Sort a wallet, ledger or builder error into what the holder can do about it. */
 export function failKind(message: string): FailKind {
   const m = message.toLowerCase();
   if (/declin|reject(ed)? by user|user (canceled|cancelled|rejected)|sign_declined|code":\s*2\b/.test(m)) return "declined";
+  if (m.includes("wallet_behind")) return "behind";
   if (/collateral/.test(m)) return "collateral";
   if (/insufficient|not enough|no utxos|balance/.test(m)) return "funds";
   if (/paused/.test(m)) return "paused";
