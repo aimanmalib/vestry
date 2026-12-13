@@ -22,7 +22,7 @@
 //   LACE_SHOTS      folder for screenshots (optional)
 
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
@@ -61,7 +61,16 @@ function laceDir() {
 const ext = laceDir();
 const profile = env("LACE_PROFILE") || mkdtempSync(join(tmpdir(), "lace-profile-"));
 const passFile = join(profile, "vestry-lace-pass");
-const password = existsSync(passFile) ? (await import("node:fs")).readFileSync(passFile, "utf8") : randomBytes(12).toString("hex");
+const password = existsSync(passFile) ? readFileSync(passFile, "utf8") : randomBytes(12).toString("hex");
+// Chromium disables an unpacked extension about a minute after start unless
+// the profile has extension developer mode on.
+{
+  const prefsFile = join(profile, "Default", "Preferences");
+  mkdirSync(join(profile, "Default"), { recursive: true });
+  const prefs = existsSync(prefsFile) ? JSON.parse(readFileSync(prefsFile, "utf8")) : {};
+  prefs.extensions = { ...prefs.extensions, ui: { ...prefs.extensions?.ui, developer_mode: true } };
+  writeFileSync(prefsFile, JSON.stringify(prefs));
+}
 const ctx = await chromium.launchPersistentContext(profile, {
   headless: false,
   viewport: { width: 1280, height: 860 },
@@ -80,11 +89,29 @@ async function lacePopup(route, ms = 120_000) {
 
 /** Restore the wallet on first use, switch to Preprod, unlock; let Lace load its feature flags. */
 async function readyLace() {
-  const lace = await ctx.newPage();
-  await lace.goto(`chrome-extension://${LACE_ID}/expo/index.html`);
-  const restore = lace.getByText("Restore Wallet", { exact: true });
-  const home = lace.getByTestId("settings-tab-btn");
-  await restore.or(home).first().waitFor({ timeout: 240_000 });
+  if (!ctx.serviceWorkers().some((w) => w.url().includes(LACE_ID))) await ctx.waitForEvent("serviceworker", { timeout: 120_000 });
+  // Lace keeps one tab of its own: it may close the one opened here, or open
+  // its own. Use whichever Lace tab is alive.
+  const laceTab = () => ctx.pages().find((p) => !p.isClosed() && p.url().startsWith(`chrome-extension://${LACE_ID}/expo/`));
+  let lace, restore, home;
+  for (let attempt = 1; ; attempt++) {
+    await sleep(5000);
+    lace = laceTab();
+    try {
+      if (!lace) {
+        lace = await ctx.newPage();
+        await lace.goto(`chrome-extension://${LACE_ID}/expo/index.html`);
+      }
+      restore = lace.getByText("Restore Wallet", { exact: true });
+      home = lace.getByTestId("settings-tab-btn");
+      // A profile used before opens on the lock screen.
+      await restore.or(home).or(lace.getByText("To unlock your wallet")).first().waitFor({ timeout: 240_000 });
+      break;
+    } catch (e) {
+      if (attempt >= 4) throw e;
+      log(`Lace tab not ready (${String(e.message ?? e).split("\n")[0]}); trying again`);
+    }
+  }
   if (await restore.isVisible()) {
     await restore.click();
     await lace.getByTestId("restore-passphrase-input-value").click();
@@ -128,12 +155,18 @@ async function signInLace(label, { decline = false } = {}) {
   await pop.getByTestId("dapp-connector-primary-button").click();
   for (let i = 0; i < 30 && !pop.isClosed(); i++) {
     await sleep(2000);
-    const pw = pop.locator("input[type=password]");
-    if (!pop.isClosed() && (await pw.count()) && (await pw.first().isVisible())) {
-      await pw.first().fill(password);
-      const confirm = pop.getByRole("button", { name: /^(Confirm|Sign)$/ });
-      if (await confirm.count()) await confirm.last().click();
-      else await pop.keyboard.press("Enter");
+    // Lace re-renders this prompt and closes the popup once signed: a step
+    // that loses the element just tries again on the next pass.
+    try {
+      const pw = pop.locator("input[type=password]");
+      if (!pop.isClosed() && (await pw.count()) && (await pw.first().isVisible())) {
+        await pw.first().fill(password, { timeout: 5000 });
+        const confirm = pop.getByRole("button", { name: /^(Confirm|Sign)$/ });
+        if (await confirm.count()) await confirm.last().click({ timeout: 5000 });
+        else await pop.keyboard.press("Enter");
+      }
+    } catch (e) {
+      if (!pop.isClosed()) log(`${label}: Lace prompt changed (${String(e.message ?? e).split("\n")[0]}); trying again`);
     }
   }
   if (!pop.isClosed()) throw new Error(`Lace kept the ${label} popup open`);
@@ -155,12 +188,30 @@ await page.getByRole("button", { name: "Disconnect" }).waitFor({ timeout: 90_000
 log("connected");
 
 const dialog = page.getByRole("dialog");
+// Positions the wallet held before this run, by their short names, so the
+// steps below act on the one this run creates.
+const shortName = /[0-9a-f]{8}…[0-9a-f]{8}/;
+async function positionNames() {
+  await page.getByRole("link", { name: "Positions", exact: true }).click();
+  await page.getByRole("heading", { name: "My positions" }).waitFor({ timeout: 120_000 });
+  await sleep(8000);
+  return (await page.locator(".line").allInnerTexts()).map((t) => t.match(shortName)?.[0]).filter(Boolean);
+}
+const before = new Set(await positionNames());
+log(`wallet holds ${before.size} position(s) before this run`);
+await page.getByRole("link", { name: "Create", exact: true }).click();
+
 async function reviewed() {
   const failed = dialog.locator(".tx-failed");
   await dialog.getByRole("button", { name: "Sign in wallet" }).or(failed).waitFor({ timeout: 240_000 });
   if (await failed.isVisible()) throw new Error(`build failed: ${await dialog.locator(".tx-detail p").textContent()}`);
 }
-async function signAndLand(label) {
+/**
+ * Sign the reviewed transaction in Lace and wait for it to land. When the app
+ * says the wallet is behind the chain, do what it asks: close, wait a minute,
+ * open the action again with `again()`, and sign once more.
+ */
+async function signAndLand(label, again, tries = 2) {
   await reviewed();
   await shot(page, `app-${label}-review`);
   await dialog.getByRole("button", { name: "Sign in wallet" }).click();
@@ -168,6 +219,15 @@ async function signAndLand(label) {
   const failed = dialog.locator(".tx-failed");
   const done = dialog.getByText("Done. The transaction is in a block.");
   await done.or(failed).waitFor({ timeout: 420_000 });
+  if (again && tries > 1 && (await failed.isVisible()) && (await dialog.getByText(/behind the chain/).count())) {
+    await shot(page, `app-${label}-behind`);
+    log(`${label}: the app says the wallet is behind the chain; waiting a minute, then trying again`);
+    await dialog.getByRole("button", { name: "Close", exact: true }).last().click();
+    await dialog.waitFor({ state: "hidden" });
+    await sleep(60_000);
+    await again();
+    return signAndLand(label, again, tries - 1);
+  }
   if (await failed.isVisible()) throw new Error(`${label} failed: ${await dialog.locator(".tx-detail p").textContent()}`);
   const hash = await dialog.locator(".tx-hash").getAttribute("data-hash");
   await shot(page, `app-${label}-done`);
@@ -199,8 +259,10 @@ try {
     log("declined in Lace; the app said nothing was sent");
     await dialog.getByRole("button", { name: "Close", exact: true }).last().click();
   }
-  await page.getByRole("link", { name: "Positions", exact: true }).click();
-  const row = page.locator(".line").first();
+  let created = "";
+  for (let i = 0; i < 20 && !created; i++) created = (await positionNames()).find((n) => !before.has(n)) ?? "";
+  const row = created ? page.locator(".line").filter({ hasText: created }) : page.locator(".line").first();
+  if (created) log(`position created by this run: ${created}`);
   if (steps.includes("claim")) {
     await row.getByRole("button", { name: "Claim" }).click();
     await signAndLand("claim");
@@ -232,18 +294,24 @@ try {
     }
     bought = ((await line.locator(".mono").first().textContent()) ?? "").trim();
     paid = String(await line.evaluate((l) => (l.querySelector(".price-value")?.textContent ?? "").replace(/[^\d.]/g, "")));
-    await line.getByRole("button", { name: "Buy", exact: true }).click();
-    await dialog.getByText("Paid to treasury").waitFor({ timeout: 240_000 });
-    await signAndLand("buy");
+    const openBuy = async () => {
+      await line.getByRole("button", { name: "Buy", exact: true }).click();
+      await dialog.getByText("Paid to treasury").waitFor({ timeout: 240_000 });
+    };
+    await openBuy();
+    await signAndLand("buy", openBuy);
   }
   if (steps.includes("relist")) {
     // Straight after the purchase: Lace's UTxO list may not show the NFT yet.
     await page.getByRole("link", { name: "Positions", exact: true }).click();
     const again = bought ? page.locator(".line").filter({ hasText: bought }) : page.locator(".line").last();
-    await again.getByRole("button", { name: "List for sale" }).click();
-    await again.getByLabel("Price in tADA").fill(env("RELIST_PRICE", paid || "400"));
-    await again.getByRole("button", { name: "Review listing" }).click();
-    await signAndLand("relist");
+    const openList = async () => {
+      await again.getByRole("button", { name: "List for sale" }).click();
+      await again.getByLabel("Price in tADA").fill(env("RELIST_PRICE", paid || "400"));
+      await again.getByRole("button", { name: "Review listing" }).click();
+    };
+    await openList();
+    await signAndLand("relist", openList);
   }
   log("done");
 } catch (e) {

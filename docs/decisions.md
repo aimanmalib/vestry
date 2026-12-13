@@ -542,3 +542,33 @@ The repository is licensed under the Apache License 2.0. `LICENSE` is the unmodi
 - Mesh's Koios provider hides the node's reason when a submit fails. The
   script resends the same bytes to Koios `/submittx` to read it; a resend of
   an accepted transaction changes nothing.
+
+## D28 — A run with a real wallet: Lace on preprod (2026-12-13)
+
+- `just -f frontend/Justfile lace-preprod` loads Lace (unpacked from the
+  Chrome Web Store package) into Playwright's Chromium under Xvfb, restores a
+  test wallet from `LACE_MNEMONIC`, switches it to Preprod and drives the
+  live site. Every signature is approved in Lace's own popup. It is not part
+  of `just test`: it spends tADA and needs a display.
+- The recovery phrase is passed in the environment only. The Lace password is
+  random per profile and kept in that profile folder.
+- Chromium disables an unpacked extension about a minute after start unless
+  the profile has extension developer mode on, so the script sets it.
+- Lace answers `enable()` with CIP-30 code -2 until its feature flags have
+  loaded (about a minute after start). The script waits; the app now explains
+  codes -2, -3 and -4 in a sentence (`connectFailure` in `wallet.ts`).
+- Bug found: right after a transaction lands, the page already lists the new
+  position, but Lace's own UTxO list trails the chain by a block or two. A
+  Claim built then had no NFT input and `position_holder` refused it. Claim,
+  List and Close now wait up to `walletSyncWaitMs` (90 s, `config.ts`) for the
+  wallet to show the NFT, and otherwise say why nothing was built.
+- Lace returns `null` from `getCollateral` when no collateral is set. Mesh then
+  picks collateral from the wallet's UTxOs, and every script transaction in
+  the run built and landed that way.
+- Second bug found: a Buy built a few seconds after Cancel used a UTxO that
+  the earlier List had spent, because Lace still listed it. The node refused
+  the transaction with `BadInputsUTxO`. Its reply also names collateral
+  failures, so the dialog told the buyer to set collateral, which would not
+  help. `failKind` now sorts `BadInputsUTxO` as "behind": the wallet trails
+  the chain, nothing was sent, wait a minute and try again. The Lace script
+  does exactly that once.

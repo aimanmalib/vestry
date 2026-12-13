@@ -45,6 +45,13 @@ describe("transaction failures", () => {
     expect(failKind("TxPlanError: SIGN_DECLINED")).toBe("declined");
     expect(failKind('{"code": 2, "info": "user declined sign tx"}')).toBe("declined");
     expect(failKind("No collateral UTxO found")).toBe("collateral");
+    // Lace on preprod: a buy right after cancel offered a UTxO the list had spent.
+    // The ledger lists collateral complaints too; the spent input is the cause.
+    expect(
+      failKind(
+        'TxSubmitFail ConwayUtxowFailure (UtxoFailure (CollateralContainsNonADA (MaryValue (Coin 17001998) ...))) ConwayUtxowFailure (UtxoFailure NoCollateralInputs) ConwayUtxowFailure (UtxoFailure (BadInputsUTxO (NonEmptySet (fromList [TxIn (TxId {unTxId = SafeHash \\"5dbedbb3\\"}) (TxIx {unTxIx = 1})]))))',
+      ),
+    ).toBe("behind");
     expect(failKind("Insufficient funds: need 12 ADA")).toBe("funds");
     expect(failKind("Settings: protocol is paused")).toBe("paused");
     expect(failKind("script failed: i9")).toBe("other");

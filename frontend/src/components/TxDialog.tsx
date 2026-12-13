@@ -37,7 +37,9 @@ export type FailKind = "declined" | "behind" | "collateral" | "funds" | "paused"
 export function failKind(message: string): FailKind {
   const m = message.toLowerCase();
   if (/declin|reject(ed)? by user|user (canceled|cancelled|rejected)|sign_declined|code":\s*2\b/.test(m)) return "declined";
-  if (m.includes("wallet_behind")) return "behind";
+  // BadInputsUTxO: an input was already spent. The wallet offered a UTxO that
+  // a recent transaction spent; it has not seen that block yet.
+  if (m.includes("wallet_behind") || m.includes("badinputsutxo")) return "behind";
   if (/collateral/.test(m)) return "collateral";
   if (/insufficient|not enough|no utxos|balance/.test(m)) return "funds";
   if (/paused/.test(m)) return "paused";
