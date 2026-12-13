@@ -662,3 +662,20 @@ The repository is licensed under the Apache License 2.0. `LICENSE` is the unmodi
 - Below 960 px the hero is one column in this order: title, who it is for,
   actions, the listing, the chart, then the longer copy and the strip. On an
   iPhone 13 the listing card fits in the first screen.
+
+## D33 — A date slider on the featured listing; Limits and Who built this (2026-12-13)
+
+- The featured card has a date slider. It runs from today to the grant's
+  end. For the picked day it shows the ADA the buyer could claim, the share
+  of the schedule unlocked, and the price against that claim. It starts on
+  the day the claim first covers the price.
+- The claim follows Linear Vesting: `total × (1 − vested(t))` stays locked,
+  so the claimable amount is what the grant holds minus that, floored at
+  zero. Locked value rounds up, so a claim is never overstated. The maths is
+  pure and tested (`frontend/src/scrub.ts`). Token grants get no slider.
+- The picked day is a solid line on the hero chart, next to the dashed
+  "Today" line. It moves without replaying the chart's intro.
+- The Market page ends with "Limits" (the main items from the README's
+  Known limits) and "Who built this". Copy is in `en.json`; links come from
+  `config.ts`.
+- No embedded video: none was ready before the code freeze.

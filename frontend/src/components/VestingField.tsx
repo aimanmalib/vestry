@@ -63,10 +63,20 @@ function cssVar(el: Element, name: string) {
   return getComputedStyle(el).getPropertyValue(name).trim();
 }
 
-export function VestingField(props: { schedules: Schedule[]; now: number; label: string; axis: { today: string; date: (ms: number) => string } }) {
+export function VestingField(props: {
+  schedules: Schedule[];
+  now: number;
+  label: string;
+  axis: { today: string; date: (ms: number) => string };
+  /** A picked time drawn as a second line (the hero's date slider), or null. */
+  probe?: number | null;
+}) {
   const { schedules, now, label } = props;
   const { today, date } = props.axis;
   const ref = useRef<HTMLCanvasElement>(null);
+  // The probe moves without restarting the intro: draw() reads it from a ref.
+  const probeRef = useRef<number | null>(props.probe ?? null);
+  const redrawRef = useRef<(() => void) | null>(null);
   const real = schedules.length > 0;
 
   useEffect(() => {
@@ -114,6 +124,22 @@ export function VestingField(props: { schedules: Schedule[]; now: number; label:
       ctx.lineTo(x(nowAt), h - axisH + 4);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // the slider's picked day, solid, so it reads apart from today
+      const probe = probeRef.current;
+      if (probe !== null && span) {
+        const xp = x((probe - span.from) / (span.to - span.from));
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(xp, 8);
+        ctx.lineTo(xp, h - axisH + 4);
+        ctx.stroke();
+        ctx.fillStyle = ink;
+        ctx.beginPath();
+        ctx.arc(xp, 8, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // time axis: "Today" under the now line, the window's dates at the ends
       const yAxis = h - axisH + 0.5;
@@ -231,6 +257,9 @@ export function VestingField(props: { schedules: Schedule[]; now: number; label:
       draw(reduce ? 1e6 : frame);
     });
     ro.observe(canvas);
+    redrawRef.current = () => {
+      if (reduce || document.hidden) draw(reduce ? 1e6 : frame);
+    };
     resize();
     if (reduce) draw(1e6);
     else raf = requestAnimationFrame(loop);
@@ -239,8 +268,14 @@ export function VestingField(props: { schedules: Schedule[]; now: number; label:
       cancelAnimationFrame(raf);
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVisible);
+      redrawRef.current = null;
     };
   }, [schedules, now, today, date]);
+
+  useEffect(() => {
+    probeRef.current = props.probe ?? null;
+    redrawRef.current?.();
+  }, [props.probe]);
 
   return real ? (
     <canvas ref={ref} className="field" role="img" aria-label={label} />

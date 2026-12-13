@@ -7,11 +7,13 @@ import type { Actions } from "./actions";
 import { buyBlocked, buyFee, positionButtons } from "./buy";
 import type { MarketRow, PositionRow, ProtocolAddresses } from "./chain";
 import { ExampleLine } from "./components/Example";
+import { Builder, Limits } from "./components/About";
 import { Faq, Guarantees, HowItWorks, OnChain } from "./components/Explainer";
 import { ADA_TICKER, PositionLine } from "./components/PositionLine";
 import { LoadError, Notice, Reading } from "./components/States";
 import { useTx } from "./components/TxDialog";
 import { Ramp } from "./components/Ramp";
+import { Scrubber } from "./components/Scrubber";
 import { VestingField } from "./components/VestingField";
 import { WalletButton } from "./components/WalletButton";
 import { config } from "./config";
@@ -20,6 +22,7 @@ import { featuredListing, listingAnchor } from "./featured";
 import { ada, amount, bpsPercent, clock, date, percent, short } from "./format";
 import { unlockLine, valueHeadline } from "./listingValue";
 import { parseAda } from "./grantForm";
+import { scrubGrant } from "./scrub";
 import { hrefOf } from "./route";
 import { t } from "./i18n";
 import { shown, type Load } from "./useLoad";
@@ -66,6 +69,8 @@ export function MarketView(props: {
   const rows = data?.rows ?? [];
   const schedules = rows.flatMap((r) => (r.schedule ? [r.schedule] : []));
   const featured = featuredListing(rows);
+  const now = data?.now ?? Date.now();
+  const [probe, setProbe] = useState<number | null>(null);
   return (
     <>
       <section className="hero">
@@ -91,7 +96,7 @@ export function MarketView(props: {
         </div>
         <div className="hero-side">
           <figure className="hero-field">
-            <VestingField schedules={schedules} now={data?.now ?? Date.now()} label={t("hero.fieldLabel")} axis={{ today: t("hero.today"), date }} />
+            <VestingField schedules={schedules} now={now} probe={probe} label={t("hero.fieldLabel")} axis={{ today: t("hero.today"), date }} />
             <figcaption className="legend">
               <span className="legend-item">
                 <svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true">
@@ -113,7 +118,7 @@ export function MarketView(props: {
               </span>
             </figcaption>
           </figure>
-          {featured && <FeaturedCard row={featured} />}
+          {featured && <FeaturedCard row={featured} now={now} onProbe={setProbe} />}
         </div>
       </section>
 
@@ -129,6 +134,8 @@ export function MarketView(props: {
       <Guarantees />
       <OnChain addrs={props.addrs} deployment={props.deployment} />
       <Faq />
+      <Limits />
+      <Builder />
     </>
   );
 }
@@ -143,8 +150,9 @@ function jumpTo(e: { preventDefault: () => void }, id: string) {
 }
 
 /** One real listing in the first screen: price, how it compares with its grant, and a link to its row. */
-function FeaturedCard({ row }: { row: MarketRow }) {
+function FeaturedCard({ row, now, onProbe }: { row: MarketRow; now: number; onProbe: (at: number | null) => void }) {
   const pct = row.schedule ? percent(row.schedule.vested) : "0";
+  const grant = scrubGrant(row);
   return (
     <aside className="featured" aria-labelledby="featured-title">
       <p id="featured-title" className="featured-title">
@@ -163,6 +171,7 @@ function FeaturedCard({ row }: { row: MarketRow }) {
           <span className="price-fee">{unlockLine(row.value)}</span>
         </p>
       )}
+      {grant && grant.end > now && <Scrubber grant={grant} now={now} ticker={ADA_TICKER} onProbe={onProbe} />}
       <a className="featured-link" href={`#${listingAnchor(row.ref)}`} onClick={(e) => jumpTo(e, listingAnchor(row.ref))}>
         {t("hero.featuredOpen")}
       </a>

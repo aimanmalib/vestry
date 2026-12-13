@@ -389,7 +389,8 @@ p {
   grid-template-areas:
     "title link"
     "body body"
-    "worth worth";
+    "worth worth"
+    "scrub scrub";
   gap: calc(var(--u) * 1) calc(var(--u) * 2);
   align-items: center;
   padding: calc(var(--u) * 2) calc(var(--u) * 2.5);
@@ -442,6 +443,139 @@ p {
   margin-top: 0;
   max-width: none;
   text-align: start;
+}
+
+/* The date slider in the featured card: pick a day, read the claim. */
+.scrub {
+  grid-area: scrub;
+  display: grid;
+  gap: calc(var(--u) * 1);
+  margin-top: calc(var(--u) * 0.5);
+  padding-top: calc(var(--u) * 1.5);
+  border-top: 1px solid var(--rule);
+  min-width: 0;
+}
+
+.scrub-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px calc(var(--u) * 2);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.scrub-date {
+  color: var(--ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scrub-range {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+
+.scrub-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--rule);
+}
+
+.scrub-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--rule);
+}
+
+.scrub-range::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.scrub-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border: 2px solid var(--raise);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 3px rgb(24 24 24 / 0.3);
+}
+
+.scrub-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--raise);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.scrub-range:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.scrub-read {
+  display: grid;
+  gap: 2px;
+}
+
+.scrub-amount {
+  font-size: var(--h3);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.scrub-share,
+.scrub-even {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.scrub-verdict {
+  font-size: 15px;
+}
+
+.scrub-verdict--below {
+  font-weight: 600;
+}
+
+.limits {
+  margin: calc(var(--u) * 2) 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 52em;
+}
+
+.limits li {
+  padding: calc(var(--u) * 1.5) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.builder-body {
+  max-width: 44em;
+  margin-top: calc(var(--u) * 2);
+}
+
+.builder-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 1) calc(var(--u) * 3);
+  margin-top: calc(var(--u) * 2);
+  font-weight: 650;
 }
 
 .strip {

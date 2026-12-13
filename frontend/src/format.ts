@@ -52,6 +52,13 @@ export function date(ms: number): string {
   return dateFmt.format(new Date(ms));
 }
 
+const dayFmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" });
+
+/** A calendar day without the time ("Dec 31, 2026"). */
+export function day(ms: number): string {
+  return dayFmt.format(new Date(ms));
+}
+
 const timeFmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 
 export function clock(ms: number): string {
